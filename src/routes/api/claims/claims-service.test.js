@@ -731,7 +731,7 @@ describe('withdrawClaim', () => {
     it('stores the withdrawal details with the pending request', async () => {
       await withdrawClaim({ db, reference, withdrawal, user: 'admin' })
 
-      expect(createWithdrawalRequest.mock.calls[0][0].withdrawalRequest.withdrawalDetails).toBe(
+      expect(createWithdrawalRequest.mock.calls[0][0].withdrawalRequest.changeDetails).toBe(
         'The date of visit was a typo'
       )
     })

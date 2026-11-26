@@ -48,14 +48,23 @@ export const deleteClaim = async (db, reference) => {
   return db.collection(CLAIMS_COLLECTION).deleteOne({ reference })
 }
 
-export const updateClaimStatus = async ({ db, reference, status, user, updatedAt, note }) => {
+export const updateClaimStatus = async ({
+  db,
+  reference,
+  status,
+  user,
+  updatedAt,
+  note,
+  isWithdrawalRequested
+}) => {
   return db.collection(CLAIMS_COLLECTION).findOneAndUpdate(
     { reference },
     {
       $set: {
         status,
         updatedAt,
-        updatedBy: user
+        updatedBy: user,
+        ...(isWithdrawalRequested !== undefined && { isWithdrawalRequested })
       },
       $push: {
         statusHistory: {
