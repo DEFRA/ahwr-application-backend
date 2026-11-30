@@ -60,6 +60,7 @@ services:
     environment:
       PORT: 3001
       NODE_ENV: development
+      WITHDRAWAL_REQUEST_ENABLED: ${WITHDRAWAL_REQUEST_ENABLED:-true}
       AWS_ENDPOINT_URL: http://localstack:4566
       MONGO_URI: mongodb://mongodb:27017/
       APPLICATION_BACKEND_QUEUE_URL: 'http://sqs.eu-west-2.127.0.0.1:4566/000000000000/ahwr_application_backend_queue'
