@@ -285,6 +285,11 @@ const withdrawClaimImmediately = async ({ db, claim, reference, withdrawal, user
     note: 'Withdrawal requested'
   })
 
+  // A request left pending from when withdrawalRequestEnabled was on is no longer pending
+  if (claim.isWithdrawalRequested === true) {
+    await setWithdrawalRequested({ db, reference, isWithdrawalRequested: false })
+  }
+
   await raiseClaimWithdrawnEvent({
     raisedBy: updatedClaim.updatedBy,
     raisedOn: updatedClaim.updatedAt.toISOString(),

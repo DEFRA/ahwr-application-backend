@@ -830,6 +830,56 @@ describe('withdrawClaim when withdrawalRequestEnabled is off (pre AHWR-2298 beha
     expect(result).toBe(updatedClaim)
   })
 
+  it.each([undefined, false])(
+    'does not touch the pending marker when isWithdrawalRequested is %s',
+    async (isWithdrawalRequested) => {
+      getClaimByReference.mockResolvedValue({
+        reference,
+        status: 'IN_CHECK',
+        applicationReference: 'IAHW-1234-APP1',
+        isWithdrawalRequested
+      })
+
+      await withdrawClaim({ db, reference, withdrawal, user: 'admin' })
+
+      expect(setWithdrawalRequested).not.toHaveBeenCalled()
+    }
+  )
+
+  describe('when a withdrawal request is pending', () => {
+    beforeEach(() => {
+      getClaimByReference.mockResolvedValue({
+        reference,
+        status: 'IN_CHECK',
+        applicationReference: 'IAHW-1234-APP1',
+        isWithdrawalRequested: true
+      })
+    })
+
+    it('clears the pending marker after the status update', async () => {
+      await withdrawClaim({ db, reference, withdrawal, user: 'admin' })
+
+      expect(setWithdrawalRequested).toHaveBeenCalledTimes(1)
+      expect(setWithdrawalRequested).toHaveBeenCalledWith({
+        db,
+        reference,
+        isWithdrawalRequested: false
+      })
+      expect(updateClaimStatus.mock.invocationCallOrder[0]).toBeLessThan(
+        setWithdrawalRequested.mock.invocationCallOrder[0]
+      )
+    })
+
+    it('keeps the pending marker when the status update fails', async () => {
+      updateClaimStatus.mockRejectedValueOnce(new Error('db down'))
+
+      await expect(withdrawClaim({ db, reference, withdrawal, user: 'admin' })).rejects.toThrow(
+        'db down'
+      )
+      expect(setWithdrawalRequested).not.toHaveBeenCalled()
+    })
+  })
+
   it('flags the agreement when it is not flagged yet', async () => {
     await withdrawClaim({ db, reference, withdrawal, user: 'admin' })
 
