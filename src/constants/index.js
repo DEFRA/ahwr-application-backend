@@ -94,51 +94,51 @@ export const minimumNumberOfAnimalsTested = {
 export const CHANGELOG_TYPES = {
   TEST_RESULT: {
     value: 'TEST_RESULT',
-    text: 'test result'
+    text: 'Test result'
   },
 
   URN: {
     value: 'URN',
-    text: 'urn'
+    text: 'URN changed'
   },
   SAMPLE_DATE: {
     value: 'SAMPLE_DATE',
-    text: 'sample date'
+    text: 'Sample date'
   },
   VET_VISIT_DATE: {
     value: 'VET_VISIT_DATE',
-    text: 'vet visit date'
+    text: 'Date of visit changed'
   },
   HERD_CPH: {
     value: 'HERD_CPH',
-    text: 'herd cph'
+    text: 'Herd CPH'
   },
   VET_NAME: {
     value: 'VET_NAME',
-    text: 'vet name'
+    text: 'Vet name'
   },
   VET_RCVS_NUMBER: {
     value: 'VET_RCVS_NUMBER',
-    text: 'vet rcvs number'
+    text: 'Vet rcvs number'
   },
   CLAIM_WITHDRAWN: {
     value: 'CLAIM_WITHDRAWN',
-    text: 'claim withdrawn'
+    text: 'Claim withdrawn'
   }
 }
 
 export const CHANGELOG_STATUS = {
   APPROVED: {
     value: 'APPROVED',
-    text: 'approved'
+    text: 'Approved changes'
   },
   PENDING: {
     value: 'PENDING',
-    text: 'pending'
+    text: 'Pending changes'
   },
   REJECTED: {
     value: 'REJECTED',
-    text: 'rejected'
+    text: 'Rejected changes'
   }
 }
 
