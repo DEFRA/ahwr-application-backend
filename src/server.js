@@ -5,6 +5,7 @@ import { router } from './plugins/router.js'
 import { requestLogger } from './logging/request-logger.js'
 import { mongoDb } from './common/helpers/mongodb.js'
 import { failAction } from './common/helpers/fail-action.js'
+import { runMigrationToNewChangeLogDb } from './common/helpers/migration-to-changes-db.js'
 import { pulse } from './common/helpers/pulse.js'
 import { requestTracing } from './common/helpers/request-tracing.js'
 import { setupProxy } from './common/helpers/proxy/setup-proxy.js'
@@ -76,6 +77,8 @@ async function createServer(options) {
 
     await startPulseScheduling(db)
     await startFcpMessagingService(logger)
+
+    await runMigrationToNewChangeLogDb(db)
 
     // asynchronous, awaiting might result in startup health check failures/timeouts
     await runDistributedStartupJobInBackground(db, logger)
