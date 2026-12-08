@@ -322,6 +322,8 @@ const requestClaimWithdrawal = async ({ db, claim, reference, withdrawal, user }
     throw Boom.conflict('A withdrawal request is already pending for this claim')
   }
 
+  const { reasonForWithdrawal, issueDiscovery, withdrawalDetails } = withdrawal
+
   try {
     await createWithdrawalRequest({
       db,
@@ -329,7 +331,11 @@ const requestClaimWithdrawal = async ({ db, claim, reference, withdrawal, user }
         claimReference: reference,
         agreementReference: claim.applicationReference,
         sbi: application.organisation.sbi,
-        ...withdrawal,
+        reasonForChange: reasonForWithdrawal,
+        changeDetails: withdrawalDetails,
+        issueDiscovery,
+        typeOfChange: 'claim withdrawal',
+        status: 'pending',
         createdBy: user,
         createdAt: new Date()
       }

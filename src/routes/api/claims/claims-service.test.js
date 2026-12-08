@@ -711,11 +711,13 @@ describe('withdrawClaim', () => {
           claimReference: reference,
           agreementReference: 'IAHW-1234-APP1',
           sbi: '123456789',
-          reasonForWithdrawal: 'unintentionalTypingError',
+          reasonForChange: 'unintentionalTypingError',
           issueDiscovery: 'customerContactedRPA',
-          withdrawalDetails: 'The date of visit was a typo',
+          changeDetails: 'The date of visit was a typo',
           createdBy: 'admin',
-          createdAt: expect.any(Date)
+          createdAt: expect.any(Date),
+          status: 'pending',
+          typeOfChange: 'claim withdrawal'
         }
       })
     })
