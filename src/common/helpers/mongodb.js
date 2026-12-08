@@ -2,7 +2,10 @@ import { MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 import { createApplicationIndexes } from '../../repositories/application-repository.js'
 import { createClaimIndexes } from '../../repositories/claim-repository.js'
-import { createWithdrawalRequestIndexes, createChangesIndexes } from '../../repositories/withdrawal-request-repository.js'
+import {
+  createWithdrawalRequestIndexes,
+  createChangesIndexes
+} from '../../repositories/withdrawal-request-repository.js'
 import os from 'node:os'
 
 export const mongoDb = {

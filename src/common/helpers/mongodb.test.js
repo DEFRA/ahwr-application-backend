@@ -1,6 +1,9 @@
 import { createApplicationIndexes } from '../../repositories/application-repository'
 import { createClaimIndexes } from '../../repositories/claim-repository'
-import { createWithdrawalRequestIndexes, createChangesIndexes } from '../../repositories/withdrawal-request-repository.js'
+import {
+  createWithdrawalRequestIndexes,
+  createChangesIndexes
+} from '../../repositories/withdrawal-request-repository.js'
 import { mongoDb } from './mongodb'
 import { MongoClient } from 'mongodb'
 import os from 'node:os'
