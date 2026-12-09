@@ -6,14 +6,14 @@ It doesn't alter the initial collection
 - old collection: [withdrawalrequests] */
 - new collection: [changes] */
 
-
 ## Create collection
+
 ```
 db.createCollection('changes')
 ```
 
-
 ## Migrate data
+
 ```
 db['withdrawalrequests'].aggregate([
   {
