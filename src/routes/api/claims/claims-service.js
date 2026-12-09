@@ -338,8 +338,8 @@ const requestClaimWithdrawal = async ({ db, claim, reference, withdrawal, user }
         reasonForChange: reasonForWithdrawal,
         changeDetails: withdrawalDetails,
         issueDiscovery,
-        typeOfChange: CHANGELOG_TYPES.CLAIM_WITHDRAWN.text,
-        status: CHANGELOG_STATUS.PENDING.text,
+        typeOfChange: CHANGELOG_TYPES.CLAIM_WITHDRAWN.value,
+        status: CHANGELOG_STATUS.PENDING.value,
         createdBy: user,
         createdAt: new Date()
       }

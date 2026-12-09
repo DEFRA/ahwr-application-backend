@@ -716,8 +716,8 @@ describe('withdrawClaim', () => {
           changeDetails: 'The date of visit was a typo',
           createdBy: 'admin',
           createdAt: expect.any(Date),
-          status: 'Pending changes',
-          typeOfChange: 'Claim withdrawn'
+          status: 'PENDING',
+          typeOfChange: 'CLAIM_WITHDRAWN'
         }
       })
     })
