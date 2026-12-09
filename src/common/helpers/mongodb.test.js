@@ -2,7 +2,7 @@ import { createApplicationIndexes } from '../../repositories/application-reposit
 import { createClaimIndexes } from '../../repositories/claim-repository'
 import {
   createWithdrawalRequestIndexes,
-  createChangesIndexes
+  createChangeRequestsIndexes
 } from '../../repositories/withdrawal-request-repository.js'
 import { mongoDb } from './mongodb'
 import { MongoClient } from 'mongodb'
@@ -63,7 +63,7 @@ describe('mongodb', () => {
     expect(createApplicationIndexes).toHaveBeenCalled()
     expect(createClaimIndexes).toHaveBeenCalled()
     expect(createWithdrawalRequestIndexes).toHaveBeenCalled()
-    expect(createChangesIndexes).toHaveBeenCalled()
+    expect(createChangeRequestsIndexes).toHaveBeenCalled()
   })
 
   it('should register stop event to close mongo db client', async () => {

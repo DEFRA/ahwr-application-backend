@@ -13,11 +13,13 @@ export const createWithdrawalRequestIndexes = async (db) => {
   await collection.createIndex({ sbi: 1 })
 }
 
-export const createChangesIndexes = async (db) => {
+export const createChangeRequestsIndexes = async (db) => {
   const collection = db.collection(CHANGE_REQUESTS_COLLECTION)
   await collection.createIndex({ claimReference: 1 })
   await collection.createIndex({ agreementReference: 1 })
   await collection.createIndex({ sbi: 1 })
+  await collection.createIndex({ status: 1 })
+  await collection.createIndex({ changeType: 1 })
 }
 
 export const createWithdrawalRequest = async ({ db, withdrawalRequest }) => {

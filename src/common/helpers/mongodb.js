@@ -4,7 +4,7 @@ import { createApplicationIndexes } from '../../repositories/application-reposit
 import { createClaimIndexes } from '../../repositories/claim-repository.js'
 import {
   createWithdrawalRequestIndexes,
-  createChangesIndexes
+  createChangeRequestsIndexes
 } from '../../repositories/withdrawal-request-repository.js'
 import os from 'node:os'
 
@@ -55,5 +55,5 @@ async function createIndexes(db) {
   await createApplicationIndexes(db)
   await createClaimIndexes(db)
   await createWithdrawalRequestIndexes(db)
-  await createChangesIndexes(db)
+  await createChangeRequestsIndexes(db)
 }

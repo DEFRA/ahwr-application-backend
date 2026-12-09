@@ -1,6 +1,6 @@
 import {
   createWithdrawalRequestIndexes,
-  createChangesIndexes,
+  createChangeRequestsIndexes,
   createWithdrawalRequest,
   getWithdrawalRequestByClaimReference
 } from './withdrawal-request-repository.js'
@@ -22,18 +22,20 @@ describe('withdrawal-request-repository', () => {
     })
   })
 
-  describe('createChangesIndexes', () => {
+  describe('createChangeRequestsIndexes', () => {
     it('should create an index on each of the three references', async () => {
       const mockCreateIndex = jest.fn()
       const mockCollection = { createIndex: mockCreateIndex }
       const mockDb = { collection: jest.fn(() => mockCollection) }
 
-      await createChangesIndexes(mockDb)
+      await createChangeRequestsIndexes(mockDb)
 
       expect(mockDb.collection).toHaveBeenCalledWith(CHANGE_REQUESTS_COLLECTION)
       expect(mockCreateIndex).toHaveBeenCalledWith({ claimReference: 1 })
       expect(mockCreateIndex).toHaveBeenCalledWith({ agreementReference: 1 })
       expect(mockCreateIndex).toHaveBeenCalledWith({ sbi: 1 })
+      expect(mockCreateIndex).toHaveBeenCalledWith({ status: 1 })
+      expect(mockCreateIndex).toHaveBeenCalledWith({ changeType: 1 })
     })
   })
 
