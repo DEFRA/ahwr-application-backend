@@ -136,7 +136,8 @@ describe('FCP Event Raising Functions', () => {
         applicationReference: 'AREF1',
         status: 'WITHDRAWN',
         withdrawalReason: 'Incorrect claim',
-        withdrawalDiscoveryMethod: 'Vet visit'
+        withdrawalDiscoveryMethod: 'Vet visit',
+        withdrawalDetails: 'Entered in error'
       }
     }
 
@@ -157,7 +158,8 @@ describe('FCP Event Raising Functions', () => {
           applicationReference: 'AREF1',
           status: 'WITHDRAWN',
           withdrawalReason: 'Incorrect claim',
-          withdrawalDiscoveryMethod: 'Vet visit'
+          withdrawalDiscoveryMethod: 'Vet visit',
+          withdrawalDetails: 'Entered in error'
         },
         raisedBy: 'tester',
         raisedOn: '2025-12-30T12:00:00.000Z'

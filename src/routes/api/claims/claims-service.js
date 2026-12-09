@@ -299,7 +299,8 @@ const withdrawClaimImmediately = async ({ db, claim, reference, withdrawal, user
       applicationReference: updatedClaim.applicationReference,
       status: updatedClaim.status,
       withdrawalReason: withdrawal.reasonForWithdrawal,
-      withdrawalDiscoveryMethod: withdrawal.issueDiscovery
+      withdrawalDiscoveryMethod: withdrawal.issueDiscovery,
+      withdrawalDetails: withdrawal.withdrawalDetails
     }
   })
 
