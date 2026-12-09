@@ -4,7 +4,7 @@ import {
   createWithdrawalRequest,
   getWithdrawalRequestByClaimReference
 } from './withdrawal-request-repository.js'
-import { WITHDRAWAL_REQUESTS_COLLECTION, CHANGES_COLLECTION } from '../constants/index.js'
+import { WITHDRAWAL_REQUESTS_COLLECTION, CHANGE_REQUESTS_COLLECTION } from '../constants/index.js'
 
 describe('withdrawal-request-repository', () => {
   describe('createWithdrawalRequestIndexes', () => {
@@ -30,7 +30,7 @@ describe('withdrawal-request-repository', () => {
 
       await createChangesIndexes(mockDb)
 
-      expect(mockDb.collection).toHaveBeenCalledWith(CHANGES_COLLECTION)
+      expect(mockDb.collection).toHaveBeenCalledWith(CHANGE_REQUESTS_COLLECTION)
       expect(mockCreateIndex).toHaveBeenCalledWith({ claimReference: 1 })
       expect(mockCreateIndex).toHaveBeenCalledWith({ agreementReference: 1 })
       expect(mockCreateIndex).toHaveBeenCalledWith({ sbi: 1 })
