@@ -96,6 +96,9 @@
     "@hapi/content": "6.0.3",
     "blankie": {
       "@hapi/joi": "npm:joi@17.13.9"
+    },
+    "@pulsecron/pulse": {
+      "mongodb": "7.10.0"
     }
   }
 }
