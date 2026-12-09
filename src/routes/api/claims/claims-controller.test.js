@@ -1330,7 +1330,7 @@ describe('processWithdrawalClaimHandler', () => {
   it('should return 404 when the claim does not exist', async () => {
     getClaimByReference.mockResolvedValue(null)
 
-    await processWithdrawalClaimHandler(buildRequest("APPROVED"), mockHapi)
+    await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
 
     expect(mockHapi.response).toHaveBeenCalledWith('Not Found')
     expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.NOT_FOUND)
@@ -1342,7 +1342,7 @@ describe('processWithdrawalClaimHandler', () => {
   it('should return 409 when the claim is already withdrawn', async () => {
     getClaimByReference.mockResolvedValue({ ...claim, status: STATUS.WITHDRAWN })
 
-    await processWithdrawalClaimHandler(buildRequest("APPROVED"), mockHapi)
+    await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
 
     expect(mockHapi.response).toHaveBeenCalledWith(
       'Claim has been withdrawn and can no longer be changed'
@@ -1356,7 +1356,7 @@ describe('processWithdrawalClaimHandler', () => {
   it('should withdraw the claim and mark the request approved when the decision is APPROVED', async () => {
     getClaimByReference.mockResolvedValue(claim)
 
-    await processWithdrawalClaimHandler(buildRequest("APPROVED"), mockHapi)
+    await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
 
     expect(updateClaimStatus).toHaveBeenCalledWith({
       db: {},
@@ -1370,7 +1370,7 @@ describe('processWithdrawalClaimHandler', () => {
     expect(updateWithdrawalRequest).toHaveBeenCalledWith({
       db: {},
       reference: 'REBC-VA4R-TRL7',
-      status: "APPROVED",
+      status: 'APPROVED',
       updatedBy: 'approver-user'
     })
     expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.OK)
