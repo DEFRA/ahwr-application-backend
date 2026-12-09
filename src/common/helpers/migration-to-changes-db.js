@@ -7,23 +7,23 @@
 db.createCollection('changes')
 
 // Migrate data
-db["withdrawalrequests"].aggregate([ 
-  { $project: 
-    { 
+db['withdrawalrequests'].aggregate([
+  {
+    $project: {
       _id: 1,
       claimReference: 1,
       agreementReference: 1,
       sbi: 1,
-      typeOfChange: "Claim withdrawn",
-      oldValue: "",
-      newValue: "",
-      status: "Pending changes",
-      reasonForChange: "$reasonForWithdrawal",
+      typeOfChange: 'Claim withdrawn',
+      oldValue: '',
+      newValue: '',
+      status: 'Pending changes',
+      reasonForChange: '$reasonForWithdrawal',
       issueDiscovery: 1,
-      changeDetails: "$withdrawalDetails",
+      changeDetails: '$withdrawalDetails',
       createdAt: 1,
-      createdBy: 1 
+      createdBy: 1
     }
-  }, 
-  { $merge: { "into": "changes", "on": "_id", "whenMatched": "keepExisting" } }
+  },
+  { $merge: { into: 'changes', on: '_id', whenMatched: 'keepExisting' } }
 ])
