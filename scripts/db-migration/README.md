@@ -4,12 +4,12 @@ Script to migrate withdrawal request mongodb collection directily in mongosh
 It doesn't alter the initial collection
 
 - old collection: [withdrawalrequests] */
-- new collection: [changes] */
+- new collection: [changerequests] */
 
 ## Create collection
 
 ```
-db.createCollection('changes')
+db.createCollection('changerequests')
 ```
 
 ## Migrate data
@@ -33,6 +33,6 @@ db['withdrawalrequests'].aggregate([
       createdBy: 1
     }
   },
-  { $merge: { into: 'changes', on: '_id', whenMatched: 'keepExisting' } }
+  { $merge: { into: 'changerequests', on: '_id', whenMatched: 'keepExisting' } }
 ])
 ```

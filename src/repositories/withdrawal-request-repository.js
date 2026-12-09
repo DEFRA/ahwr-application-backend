@@ -1,9 +1,9 @@
-import { WITHDRAWAL_REQUESTS_COLLECTION, CHANGES_COLLECTION } from '../constants/index.js'
+import { WITHDRAWAL_REQUESTS_COLLECTION, CHANGE_REQUESTS_COLLECTION } from '../constants/index.js'
 import { config } from '../config/config.js'
 
 const withdrawalRequestEnabled = config.get('withdrawalRequestEnabled')
 const COLLECTION_TO_USE = withdrawalRequestEnabled
-  ? CHANGES_COLLECTION
+  ? CHANGE_REQUESTS_COLLECTION
   : WITHDRAWAL_REQUESTS_COLLECTION
 
 export const createWithdrawalRequestIndexes = async (db) => {
@@ -14,7 +14,7 @@ export const createWithdrawalRequestIndexes = async (db) => {
 }
 
 export const createChangesIndexes = async (db) => {
-  const collection = db.collection(CHANGES_COLLECTION)
+  const collection = db.collection(CHANGE_REQUESTS_COLLECTION)
   await collection.createIndex({ claimReference: 1 })
   await collection.createIndex({ agreementReference: 1 })
   await collection.createIndex({ sbi: 1 })
