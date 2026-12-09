@@ -97,8 +97,6 @@
     "blankie": {
       "@hapi/joi": "npm:joi@17.13.9"
     },
-    "@pulsecron/pulse": {
-      "mongodb": "7.9.0"
-    }
+    "mongodb": "7.9.0"
   }
 }
