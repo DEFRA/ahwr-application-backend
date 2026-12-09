@@ -726,6 +726,14 @@ describe('withdrawClaim', () => {
       expect(result).toEqual({ ...claim, isWithdrawalRequested: true })
     })
 
+    it('stores the withdrawal details with the pending request', async () => {
+      await withdrawClaim({ db, reference, withdrawal, user: 'admin' })
+
+      expect(createWithdrawalRequest.mock.calls[0][0].withdrawalRequest.withdrawalDetails).toBe(
+        'The date of visit was a typo'
+      )
+    })
+
     it('does not change the claim status, flag the agreement or raise a withdrawn event', async () => {
       await withdrawClaim({ db, reference, withdrawal, user: 'admin' })
 
@@ -828,6 +836,40 @@ describe('withdrawClaim when withdrawalRequestEnabled is off (pre AHWR-2298 beha
     )
     expect(raiseClaimWithdrawnEvent).toHaveBeenCalledTimes(1)
     expect(result).toBe(updatedClaim)
+  })
+
+  it('raises the withdrawn event with the exact withdrawal details entered', async () => {
+    await withdrawClaim({ db, reference, withdrawal, user: 'admin' })
+
+    expect(raiseClaimWithdrawnEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sbi: '123456789',
+        data: {
+          reference,
+          applicationReference: 'IAHW-1234-APP1',
+          status: 'WITHDRAWN',
+          withdrawalReason: 'unintentionalTypingError',
+          withdrawalDiscoveryMethod: 'customerContactedRPA',
+          withdrawalDetails: 'The date of visit was a typo'
+        }
+      })
+    )
+  })
+
+  it('keeps long, multi-line withdrawal details unchanged in the withdrawn event', async () => {
+    const withdrawalDetails = `${'a'.repeat(5000)}, "quoted"\nsecond line <b>&</b>`
+
+    await withdrawClaim({
+      db,
+      reference,
+      withdrawal: { ...withdrawal, withdrawalDetails },
+      user: 'admin'
+    })
+
+    expect(raiseClaimWithdrawnEvent.mock.calls[0][0].data.withdrawalDetails).toBe(withdrawalDetails)
+    expect(createWithdrawalRequest.mock.calls[0][0].withdrawalRequest.withdrawalDetails).toBe(
+      withdrawalDetails
+    )
   })
 
   it.each([undefined, false])(
