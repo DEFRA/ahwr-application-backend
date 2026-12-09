@@ -35,7 +35,7 @@ describe('withdrawal-request-repository', () => {
       expect(mockCreateIndex).toHaveBeenCalledWith({ agreementReference: 1 })
       expect(mockCreateIndex).toHaveBeenCalledWith({ sbi: 1 })
       expect(mockCreateIndex).toHaveBeenCalledWith({ status: 1 })
-      expect(mockCreateIndex).toHaveBeenCalledWith({ changeType: 1 })
+      expect(mockCreateIndex).toHaveBeenCalledWith({ typeOfChange: 1 })
     })
   })
 
