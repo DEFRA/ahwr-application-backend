@@ -1,12 +1,20 @@
-/** Script to migrate withdrawal request mongodb collection directily in mongosh */
-/** It doesn't alter the initial collection */
-/** old collection: [withdrawalrequests] */
-/** new collection: [changes] */
+# Database migration
 
-// Create collection
+Script to migrate withdrawal request mongodb collection directily in mongosh
+It doesn't alter the initial collection
+
+- old collection: [withdrawalrequests] */
+- new collection: [changes] */
+
+
+## Create collection
+```
 db.createCollection('changes')
+```
 
-// Migrate data
+
+## Migrate data
+```
 db['withdrawalrequests'].aggregate([
   {
     $project: {
@@ -27,3 +35,4 @@ db['withdrawalrequests'].aggregate([
   },
   { $merge: { into: 'changes', on: '_id', whenMatched: 'keepExisting' } }
 ])
+```
