@@ -10,7 +10,9 @@ import {
   updateClaimStatusHandler,
   updateClaimDataHandler,
   getClaimsCountHandler,
-  withdrawClaimHandler
+  withdrawClaimHandler,
+  getWithdrawalRequestHandler,
+  processWithdrawalClaimHandler
 } from './claims-controller.js'
 
 export const claimsHandlers = [
@@ -174,5 +176,33 @@ export const claimsHandlers = [
       }
     },
     handler: updateClaimDataHandler
+  },
+  {
+    method: 'GET',
+    path: '/api/claims/withdraw-claim-view/{reference}',
+    options: {
+      description: 'Get withdrawal request for a claim',
+      handler: getWithdrawalRequestHandler
+    }
+  },
+  {
+    method: 'PUT',
+    path: '/api/claims/process-withdrawal-claim',
+    options: {
+      description: 'Update status for a withdrawal request and claim',
+      validate: {
+        payload: joi.object({
+          reference: joi.string().valid().required(),
+          changeDecision: joi.string().valid('APPROVED', 'REJECTED').required(),
+          user: joi.string().required()
+        }),
+        failAction: async (request, h, err) => {
+          request.logger.error({ err })
+
+          return h.response({ err }).code(StatusCodes.BAD_REQUEST).takeover()
+        }
+      },
+      handler: processWithdrawalClaimHandler
+    }
   }
 ]

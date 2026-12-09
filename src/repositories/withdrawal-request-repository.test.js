@@ -2,9 +2,11 @@ import {
   createWithdrawalRequestIndexes,
   createChangeRequestsIndexes,
   createWithdrawalRequest,
-  getWithdrawalRequestByClaimReference
+  getWithdrawalRequestByClaimReference,
+  updateWithdrawalRequest
 } from './withdrawal-request-repository.js'
 import { WITHDRAWAL_REQUESTS_COLLECTION, CHANGE_REQUESTS_COLLECTION } from '../constants/index.js'
+import { config } from '../config/config.js'
 
 describe('withdrawal-request-repository', () => {
   describe('createWithdrawalRequestIndexes', () => {
@@ -62,15 +64,25 @@ describe('withdrawal-request-repository', () => {
   })
 
   describe('getWithdrawalRequestByClaimReference', () => {
-    it('should return the most recent withdrawal request for the claim reference', async () => {
+    beforeEach(() => {
+      config.set('withdrawalRequestEnabled', true)
+    })
+
+    const mockAggregate = (toArray) => ({
+      aggregate: jest.fn(() => ({ toArray }))
+    })
+
+    it('should return the most recent withdrawal request joined to its claim', async () => {
       const withdrawalRequest = {
         claimReference: 'REBC-VA4R-TRL7',
+        agreementReference: 'IAHW-1234-APP1',
         reasonForWithdrawal: 'unintentionalTypingError',
         issueDiscovery: 'customerContactedRPA',
-        withdrawalDetails: 'The date of visit was a typo'
+        withdrawalDetails: 'The date of visit was a typo',
+        claim: [{ reference: 'REBC-VA4R-TRL7' }]
       }
-      const mockFindOne = jest.fn().mockResolvedValue(withdrawalRequest)
-      const mockCollection = { findOne: mockFindOne }
+      const toArray = jest.fn().mockResolvedValue([withdrawalRequest])
+      const mockCollection = mockAggregate(toArray)
       const mockDb = { collection: jest.fn(() => mockCollection) }
 
       const result = await getWithdrawalRequestByClaimReference({
@@ -79,11 +91,106 @@ describe('withdrawal-request-repository', () => {
       })
 
       expect(mockDb.collection).toHaveBeenCalledWith(WITHDRAWAL_REQUESTS_COLLECTION)
-      expect(mockFindOne).toHaveBeenCalledWith(
+      expect(result).toEqual(withdrawalRequest)
+    })
+
+    it('should match the claim on both reference and applicationReference', async () => {
+      // set the feature flag here
+      const toArray = jest.fn().mockResolvedValue([])
+      const mockCollection = mockAggregate(toArray)
+      const mockDb = { collection: jest.fn(() => mockCollection) }
+
+      await getWithdrawalRequestByClaimReference({
+        db: mockDb,
+        claimReference: 'REBC-VA4R-TRL7'
+      })
+
+      expect(mockCollection.aggregate).toHaveBeenCalledWith([
+        { $match: { claimReference: 'REBC-VA4R-TRL7' } },
+        {
+          $lookup: {
+            from: WITHDRAWAL_REQUESTS_COLLECTION,
+            let: { claimRef: '$claimReference', agreementRef: '$agreementReference' },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $and: [
+                      { $eq: ['$reference', '$$claimRef'] },
+                      { $eq: ['$applicationReference', '$$agreementRef'] }
+                    ]
+                  }
+                }
+              }
+            ],
+            as: 'claim'
+          }
+        },
+        { $unwind: { path: '$claim', preserveNullAndEmptyArrays: true } },
+        { $sort: { createdAt: -1 } },
+        { $limit: 1 }
+      ])
+    })
+
+    it('should return null when no withdrawal request matches', async () => {
+      const toArray = jest.fn().mockResolvedValue([])
+      const mockCollection = mockAggregate(toArray)
+      const mockDb = { collection: jest.fn(() => mockCollection) }
+
+      const result = await getWithdrawalRequestByClaimReference({
+        db: mockDb,
+        claimReference: 'REBC-VA4R-TRL7'
+      })
+
+      expect(result).toBeNull()
+    })
+  })
+
+  describe('updateWithdrawalRequest', () => {
+    beforeEach(() => {
+      config.set('withdrawalRequestEnabled', true)
+    })
+
+    it('should update the most recent withdrawal request for the claim reference', async () => {
+      const mockFindOneAndUpdate = jest.fn().mockResolvedValue({})
+      const mockCollection = { findOneAndUpdate: mockFindOneAndUpdate }
+      const mockDb = { collection: jest.fn(() => mockCollection) }
+
+      await updateWithdrawalRequest({
+        db: mockDb,
+        reference: 'REBC-VA4R-TRL7',
+        status: 'APPROVED',
+        updatedBy: 'test-user'
+      })
+
+      expect(mockDb.collection).toHaveBeenCalledWith(WITHDRAWAL_REQUESTS_COLLECTION)
+      expect(mockFindOneAndUpdate).toHaveBeenCalledWith(
         { claimReference: 'REBC-VA4R-TRL7' },
+        {
+          $set: {
+            status: 'APPROVED',
+            updatedBy: 'test-user',
+            updatedAt: expect.any(Date)
+          }
+        },
         { sort: { createdAt: -1 } }
       )
-      expect(result).toEqual(withdrawalRequest)
+    })
+
+    it('should propagate errors from the database', async () => {
+      const error = new Error('Database error')
+      const mockFindOneAndUpdate = jest.fn().mockRejectedValue(error)
+      const mockCollection = { findOneAndUpdate: mockFindOneAndUpdate }
+      const mockDb = { collection: jest.fn(() => mockCollection) }
+
+      await expect(
+        updateWithdrawalRequest({
+          db: mockDb,
+          reference: 'REBC-VA4R-TRL7',
+          status: 'REJECTED',
+          updatedBy: 'test-user'
+        })
+      ).rejects.toThrow(error)
     })
   })
 })

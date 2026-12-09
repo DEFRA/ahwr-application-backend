@@ -287,6 +287,56 @@ describe('claim-repository', () => {
       )
       expect(result).toBe(updatedClaim)
     })
+
+    it('should include isWithdrawalRequested in the update when provided', async () => {
+      mockCollection.findOneAndUpdate.mockResolvedValue({})
+
+      await updateClaimStatus({
+        db: mockDb,
+        reference: 'REBC-VA4R-TRL7',
+        status: 'IN_CHECK',
+        user: 'test-user',
+        updatedAt: new Date('2025-10-22T16:21:46.091Z'),
+        note: 'Withdrawal request rejected',
+        isWithdrawalRequested: false
+      })
+
+      expect(mockCollection.findOneAndUpdate).toHaveBeenCalledWith(
+        { reference: 'REBC-VA4R-TRL7' },
+        {
+          $set: {
+            status: 'IN_CHECK',
+            updatedBy: 'test-user',
+            updatedAt: new Date('2025-10-22T16:21:46.091Z'),
+            isWithdrawalRequested: false
+          },
+          $push: {
+            statusHistory: {
+              status: 'IN_CHECK',
+              createdAt: new Date('2025-10-22T16:21:46.091Z'),
+              createdBy: 'test-user',
+              note: 'Withdrawal request rejected'
+            }
+          }
+        },
+        { returnDocument: 'after' }
+      )
+    })
+
+    it('should omit isWithdrawalRequested from the update when not provided', async () => {
+      mockCollection.findOneAndUpdate.mockResolvedValue({})
+
+      await updateClaimStatus({
+        db: mockDb,
+        reference: 'REBC-VA4R-TRL7',
+        status: 'IN_CHECK',
+        user: 'test-user',
+        updatedAt: new Date('2025-10-22T16:21:46.091Z')
+      })
+
+      const [, update] = mockCollection.findOneAndUpdate.mock.calls.at(-1)
+      expect(update.$set).not.toHaveProperty('isWithdrawalRequested')
+    })
   })
 
   describe('updateClaimData', () => {

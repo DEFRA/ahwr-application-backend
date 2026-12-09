@@ -27,5 +27,46 @@ export const createWithdrawalRequest = async ({ db, withdrawalRequest }) => {
 }
 
 export const getWithdrawalRequestByClaimReference = async ({ db, claimReference }) => {
-  return db.collection(COLLECTION_TO_USE).findOne({ claimReference }, { sort: { createdAt: -1 } })
+  const pipeline = [
+    { $match: { claimReference } },
+    {
+      $lookup: {
+        from: COLLECTION_TO_USE,
+        let: { claimRef: '$claimReference', agreementRef: '$agreementReference' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$reference', '$$claimRef'] },
+                  { $eq: ['$applicationReference', '$$agreementRef'] }
+                ]
+              }
+            }
+          }
+        ],
+        as: 'claim'
+      }
+    },
+    { $unwind: { path: '$claim', preserveNullAndEmptyArrays: true } },
+    { $sort: { createdAt: -1 } },
+    { $limit: 1 }
+  ]
+  const [result] = await db.collection(COLLECTION_TO_USE).aggregate(pipeline).toArray()
+
+  return result ?? null
+}
+
+export const updateWithdrawalRequest = async ({ reference, status, updatedBy, db }) => {
+  await db.collection(COLLECTION_TO_USE).findOneAndUpdate(
+    { claimReference: reference },
+    {
+      $set: {
+        status,
+        updatedBy,
+        updatedAt: new Date()
+      }
+    },
+    { sort: { createdAt: -1 } }
+  )
 }

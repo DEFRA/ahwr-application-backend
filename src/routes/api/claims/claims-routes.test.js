@@ -1,5 +1,7 @@
 import { Server } from '@hapi/hapi'
 import { POULTRY_SCHEME, AHWR_SCHEME } from 'ffc-ahwr-common-library'
+import { config } from '../../../config/config.js'
+
 import { claimsHandlers } from './claims-routes.js'
 import {
   createClaimHandler,
@@ -8,7 +10,9 @@ import {
   updateClaimStatusHandler,
   updateClaimDataHandler,
   getClaimsCountHandler,
-  withdrawClaimHandler
+  withdrawClaimHandler,
+  getWithdrawalRequestHandler,
+  processWithdrawalClaimHandler
 } from './claims-controller.js'
 import { searchClaims } from '../../../repositories/claim/claim-search-repository.js'
 
@@ -670,6 +674,130 @@ describe('claims-routes', () => {
       const res = await server.inject(options)
 
       expect(res.statusCode).toBe(400)
+    })
+  })
+
+  describe('GET /api/claims/withdraw/{reference}', () => {
+    config.set('withdrawalRequestEnabled', true)
+    afterEach(() => {
+      config.set('withdrawalRequestEnabled', false)
+    })
+
+    it('should validate payload and call correct handler', async () => {
+      const mockResult = {
+        claimReference: 'REBC-VA4R-TRL7',
+        agreementReference: 'IAHW-1234-APP1',
+        sbi: '123456789',
+        reasonForWithdrawal: 'unintentionalTypingError',
+        issueDiscovery: 'customerContactedRPA',
+        withdrawalDetails: 'The date of visit was a typo'
+      }
+
+      getWithdrawalRequestHandler.mockImplementation(async (_, h) => {
+        return h.response(mockResult).code(200)
+      })
+
+      const res = await server.inject({
+        method: 'GET',
+        url: '/api/claims/withdraw-claim-view/REBC-VA4R-TRL7'
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(res.result).toEqual(mockResult)
+      expect(getWithdrawalRequestHandler).toHaveBeenCalledTimes(1)
+    })
+
+    it('should handle errors from handler', async () => {
+      getWithdrawalRequestHandler.mockImplementation(async () => {
+        throw new Error('Database error')
+      })
+
+      const res = await server.inject({
+        method: 'GET',
+        url: '/api/claims/withdraw-claim-view/REBC-VA4R-TRL7'
+      })
+
+      expect(res.statusCode).toBe(500)
+    })
+
+    it('should update withdrawal request and claim status', async () => {
+      processWithdrawalClaimHandler.mockImplementation(async () => {
+        return { success: true }
+      })
+
+      const res = await server.inject({
+        method: 'PUT',
+        url: '/api/claims/process-withdrawal-claim',
+        payload: {
+          reference: 'REBC-VA4R-TRL7',
+          changeDecision: 'APPROVED',
+          user: 'test-user'
+        }
+      })
+
+      expect(res.statusCode).toBe(200)
+      expect(processWithdrawalClaimHandler).toHaveBeenCalledTimes(1)
+    })
+
+    it('should reject a payload missing changeDecision with 400 and not call the handler', async () => {
+      const res = await server.inject({
+        method: 'PUT',
+        url: '/api/claims/process-withdrawal-claim',
+        payload: {
+          reference: 'REBC-VA4R-TRL7',
+          user: 'test-user'
+        }
+      })
+
+      expect(res.statusCode).toBe(400)
+      expect(processWithdrawalClaimHandler).not.toHaveBeenCalled()
+    })
+
+    it('should reject an invalid changeDecision value with 400 and not call the handler', async () => {
+      const res = await server.inject({
+        method: 'PUT',
+        url: '/api/claims/process-withdrawal-claim',
+        payload: {
+          reference: 'REBC-VA4R-TRL7',
+          changeDecision: 'MAYBE',
+          user: 'test-user'
+        }
+      })
+
+      expect(res.statusCode).toBe(400)
+      expect(processWithdrawalClaimHandler).not.toHaveBeenCalled()
+    })
+
+    it('should reject a payload missing reference with 400 and not call the handler', async () => {
+      const res = await server.inject({
+        method: 'PUT',
+        url: '/api/claims/process-withdrawal-claim',
+        payload: {
+          changeDecision: 'REJECTED',
+          user: 'test-user'
+        }
+      })
+
+      expect(res.statusCode).toBe(400)
+      expect(processWithdrawalClaimHandler).not.toHaveBeenCalled()
+    })
+
+    it('should handle errors from processWithdrawalClaimHandler', async () => {
+      processWithdrawalClaimHandler.mockImplementation(async () => {
+        throw new Error('Database error')
+      })
+
+      const res = await server.inject({
+        method: 'PUT',
+        url: '/api/claims/process-withdrawal-claim',
+        payload: {
+          reference: 'REBC-VA4R-TRL7',
+          changeDecision: 'REJECTED',
+          user: 'test-user'
+        }
+      })
+
+      expect(res.statusCode).toBe(500)
     })
   })
 })

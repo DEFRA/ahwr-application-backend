@@ -7,7 +7,9 @@ import {
   updateClaimStatusHandler,
   updateClaimDataHandler,
   getClaimsCountHandler,
-  withdrawClaimHandler
+  withdrawClaimHandler,
+  getWithdrawalRequestHandler,
+  processWithdrawalClaimHandler
 } from './claims-controller.js'
 import { processClaim, isURNNumberUnique, getClaim, withdrawClaim } from './claims-service.js'
 import {
@@ -26,6 +28,11 @@ import {
 } from '../../../messaging/publish-outbound-notification.js'
 import { isVisitDateAfterPIHuntAndDairyGoLive } from '../../../lib/context-helper.js'
 import { claimDataUpdateEvent } from '../../../event-publisher/claim-data-update-event.js'
+import {
+  getWithdrawalRequestByClaimReference,
+  updateWithdrawalRequest
+} from '../../../repositories/withdrawal-request-repository.js'
+import { config } from '../../../config/config.js'
 
 jest.mock('./claims-service.js')
 jest.mock('../../../repositories/claim-repository.js')
@@ -34,6 +41,7 @@ jest.mock('../../../event-publisher/index.js')
 jest.mock('../../../messaging/publish-outbound-notification.js')
 jest.mock('../../../event-publisher/claim-data-update-event.js')
 jest.mock('../../../lib/context-helper.js')
+jest.mock('../../../repositories/withdrawal-request-repository.js')
 
 describe('createClaimHandler', () => {
   const mockRequest = {
@@ -1186,5 +1194,217 @@ describe('updateClaimDataHandler', () => {
       '123456789'
     )
     expect(mockHapi.code).toHaveBeenCalledWith(204)
+  })
+})
+
+describe('getWithdrawalRequestHandler', () => {
+  beforeEach(() => {
+    config.set('withdrawalRequestEnabled', true)
+  })
+
+  const mockRequest = {
+    logger: { error: jest.fn(), info: jest.fn() },
+    db: {},
+    params: {
+      reference: 'REBC-VA4R-TRL7'
+    }
+  }
+  const mockResult = {
+    claimReference: 'REBC-VA4R-TRL7',
+    agreementReference: 'IAHW-1234-APP1',
+    sbi: '123456789',
+    reasonForWithdrawal: 'unintentionalTypingError',
+    issueDiscovery: 'customerContactedRPA',
+    withdrawalDetails: 'The date of visit was a typo'
+  }
+
+  const mockHapi = {
+    response: jest.fn().mockReturnThis(),
+    code: jest.fn().mockReturnThis()
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it('should return 200 and the result', async () => {
+    getWithdrawalRequestByClaimReference.mockResolvedValue(mockResult)
+
+    const result = await getWithdrawalRequestHandler(mockRequest, mockHapi)
+
+    expect(getWithdrawalRequestByClaimReference).toHaveBeenCalledWith({
+      db: mockRequest.db,
+      claimReference: 'REBC-VA4R-TRL7'
+    })
+    expect(mockHapi.response).toHaveBeenCalledWith(mockResult)
+    expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.OK)
+    expect(result).toBe(mockHapi)
+  })
+
+  it('should rethrow Boom errors', async () => {
+    const boomError = Boom.badRequest('Invalid input')
+    getWithdrawalRequestByClaimReference.mockRejectedValue(boomError)
+
+    await expect(getWithdrawalRequestHandler(mockRequest, mockHapi)).rejects.toThrow(boomError)
+
+    expect(mockRequest.logger.error).toHaveBeenCalledWith(
+      { error: boomError },
+      'Failed to get withdrawal request'
+    )
+  })
+
+  it('should wrap non-Boom errors in Boom.internal', async () => {
+    const genericError = new Error('Database failure')
+    getWithdrawalRequestByClaimReference.mockRejectedValue(genericError)
+
+    await expect(getWithdrawalRequestHandler(mockRequest, mockHapi)).rejects.toThrow(
+      Boom.internal(genericError)
+    )
+    expect(mockRequest.logger.error).toHaveBeenCalledWith(
+      { error: genericError },
+      'Failed to get withdrawal request'
+    )
+  })
+
+  it('should return 404 when withdrawalRequestEnabled is false', async () => {
+    config.set('withdrawalRequestEnabled', false)
+
+    await expect(getWithdrawalRequestHandler(mockRequest, mockHapi)).rejects.toMatchObject({
+      isBoom: true,
+      output: { statusCode: 404 }
+    })
+
+    expect(getWithdrawalRequestByClaimReference).not.toHaveBeenCalled()
+  })
+})
+
+describe('processWithdrawalClaimHandler', () => {
+  const mockHapi = {
+    response: jest.fn().mockReturnThis(),
+    code: jest.fn().mockReturnThis(),
+    takeover: jest.fn().mockReturnThis()
+  }
+
+  const claim = {
+    reference: 'REBC-VA4R-TRL7',
+    applicationReference: 'AHWR-KJLI-2678',
+    type: 'REVIEW',
+    status: 'IN_CHECK',
+    data: {
+      typeOfLivestock: 'sheep',
+      reviewTestResults: 'positive',
+      dateOfVisit: new Date('2025-04-24T00:00:00.000Z')
+    },
+    herd: { name: 'sheepies' }
+  }
+
+  const buildRequest = (changeDecision) => ({
+    logger: { error: jest.fn(), info: jest.fn() },
+    db: {},
+    payload: {
+      reference: 'REBC-VA4R-TRL7',
+      changeDecision,
+      user: 'approver-user'
+    }
+  })
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+
+    getApplication.mockResolvedValue({
+      organisation: {
+        sbi: '106705779',
+        crn: '1100014934',
+        frn: '1102569649'
+      }
+    })
+    updateClaimStatus.mockResolvedValue({
+      _id: new ObjectId('691df90a35d046309ef9fe45'),
+      reference: 'REBC-VA4R-TRL7',
+      status: STATUS.WITHDRAWN,
+      updatedAt: new Date('2025-04-24T08:24:24.092Z'),
+      updatedBy: 'approver-user'
+    })
+  })
+
+  it('should return 404 when the claim does not exist', async () => {
+    getClaimByReference.mockResolvedValue(null)
+
+    await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
+
+    expect(mockHapi.response).toHaveBeenCalledWith('Not Found')
+    expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.NOT_FOUND)
+    expect(mockHapi.takeover).toHaveBeenCalled()
+    expect(updateClaimStatus).not.toHaveBeenCalled()
+    expect(updateWithdrawalRequest).not.toHaveBeenCalled()
+  })
+
+  it('should return 409 when the claim is already withdrawn', async () => {
+    getClaimByReference.mockResolvedValue({ ...claim, status: STATUS.WITHDRAWN })
+
+    await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
+
+    expect(mockHapi.response).toHaveBeenCalledWith(
+      'Claim has been withdrawn and can no longer be changed'
+    )
+    expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.CONFLICT)
+    expect(mockHapi.takeover).toHaveBeenCalled()
+    expect(updateClaimStatus).not.toHaveBeenCalled()
+    expect(updateWithdrawalRequest).not.toHaveBeenCalled()
+  })
+
+  it('should withdraw the claim and mark the request approved when the decision is APPROVED', async () => {
+    getClaimByReference.mockResolvedValue(claim)
+
+    await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
+
+    expect(updateClaimStatus).toHaveBeenCalledWith({
+      db: {},
+      reference: 'REBC-VA4R-TRL7',
+      status: STATUS.WITHDRAWN,
+      updatedAt: expect.any(Date),
+      user: 'approver-user',
+      note: 'Withdrawal request approved',
+      isWithdrawalRequested: false
+    })
+    expect(updateWithdrawalRequest).toHaveBeenCalledWith({
+      db: {},
+      reference: 'REBC-VA4R-TRL7',
+      status: 'APPROVED',
+      updatedBy: 'approver-user'
+    })
+    expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.OK)
+  })
+
+  it('should keep the claim in check and mark the request rejected when the decision is REJECTED', async () => {
+    getClaimByReference.mockResolvedValue(claim)
+
+    await processWithdrawalClaimHandler(buildRequest(STATUS.REJECTED), mockHapi)
+
+    expect(updateWithdrawalRequest).toHaveBeenCalledWith({
+      db: {},
+      reference: 'REBC-VA4R-TRL7',
+      status: STATUS.REJECTED,
+      updatedBy: 'approver-user'
+    })
+    expect(updateClaimStatus).toHaveBeenCalledWith({
+      db: {},
+      reference: 'REBC-VA4R-TRL7',
+      status: STATUS.IN_CHECK,
+      updatedAt: expect.any(Date),
+      user: 'approver-user',
+      note: 'Withdrawal request rejected',
+      isWithdrawalRequested: false
+    })
+    expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.OK)
+  })
+
+  it('should propagate errors from the repository calls', async () => {
+    getClaimByReference.mockResolvedValue(claim)
+    updateWithdrawalRequest.mockRejectedValue(new Error('Database error'))
+
+    await expect(
+      processWithdrawalClaimHandler(buildRequest(STATUS.REJECTED), mockHapi)
+    ).rejects.toThrow('Database error')
   })
 })
