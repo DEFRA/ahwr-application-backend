@@ -3,6 +3,10 @@
 /** old collection: [withdrawalrequests] */
 /** new collection: [changes] */
 
+// Create collection
+db.createCollection('changes')
+
+// Migrate data
 db["withdrawalrequests"].aggregate([ 
   { $project: 
     { 
