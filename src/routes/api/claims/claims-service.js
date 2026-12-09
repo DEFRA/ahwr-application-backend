@@ -11,7 +11,11 @@ import {
 } from '../../../repositories/application-repository.js'
 import { createWithdrawalRequest } from '../../../repositories/withdrawal-request-repository.js'
 import { buildFlag } from '../../../lib/build-flag.js'
-import { WITHDRAWAL_FLAG_NOTE } from '../../../constants/index.js'
+import {
+  CHANGELOG_TYPES,
+  CHANGELOG_STATUS,
+  WITHDRAWAL_FLAG_NOTE
+} from '../../../constants/index.js'
 import { config } from '../../../config/config.js'
 import { raiseClaimWithdrawnEvent } from '../../../event-publisher/index.js'
 import { isOWURNUnique } from '../../../repositories/ow-application-repository.js'
@@ -323,6 +327,8 @@ const requestClaimWithdrawal = async ({ db, claim, reference, withdrawal, user }
     throw Boom.conflict('A withdrawal request is already pending for this claim')
   }
 
+  const { reasonForWithdrawal, issueDiscovery, withdrawalDetails } = withdrawal
+
   try {
     await createWithdrawalRequest({
       db,
@@ -330,7 +336,11 @@ const requestClaimWithdrawal = async ({ db, claim, reference, withdrawal, user }
         claimReference: reference,
         agreementReference: claim.applicationReference,
         sbi: application.organisation.sbi,
-        ...withdrawal,
+        reasonForChange: reasonForWithdrawal,
+        changeDetails: withdrawalDetails,
+        issueDiscovery,
+        typeOfChange: CHANGELOG_TYPES.CLAIM_WITHDRAWN.value,
+        status: CHANGELOG_STATUS.PENDING.value,
         createdBy: user,
         createdAt: new Date()
       }

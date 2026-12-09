@@ -91,10 +91,77 @@ export const minimumNumberOfAnimalsTested = {
   }
 }
 
+export const CHANGELOG_TYPES = {
+  TEST_RESULT: {
+    value: 'TEST_RESULT',
+    text: 'Test result'
+  },
+
+  URN: {
+    value: 'URN',
+    text: 'URN changed'
+  },
+  SAMPLE_DATE: {
+    value: 'SAMPLE_DATE',
+    text: 'Sample date'
+  },
+  VET_VISIT_DATE: {
+    value: 'VET_VISIT_DATE',
+    text: 'Date of visit changed'
+  },
+  HERD_CPH: {
+    value: 'HERD_CPH',
+    text: 'Herd CPH'
+  },
+  VET_NAME: {
+    value: 'VET_NAME',
+    text: 'Vet name'
+  },
+  VET_RCVS_NUMBER: {
+    value: 'VET_RCVS_NUMBER',
+    text: 'Vet rcvs number'
+  },
+  CLAIM_WITHDRAWN: {
+    value: 'CLAIM_WITHDRAWN',
+    text: 'Claim withdrawn'
+  }
+}
+
+export const CHANGELOG_STATUS = {
+  APPROVED: {
+    value: 'APPROVED',
+    text: 'Approved changes'
+  },
+  PENDING: {
+    value: 'PENDING',
+    text: 'Pending changes'
+  },
+  REJECTED: {
+    value: 'REJECTED',
+    text: 'Rejected changes'
+  }
+}
+
+export const CHANGELOG_DB_FIELDS = {
+  CLAIM_REFERENCE: 'claimReference',
+  AGREEMENT_REFERENCE: 'agreementReference',
+  SBI: 'sbi',
+  CREATED_AT: 'createdAt',
+  CREATED_BY: 'createdBy',
+  REASON_FOR_CHANGE: 'reasonForChange',
+  CHANGE_DETAILS: 'changeDetails',
+  ISSUE_DISCOVERY: 'issueDiscovery',
+  TYPE_OF_CHANGE: 'typeOfChange',
+  STATUS: 'status',
+  OLD_VALUE: 'oldValue',
+  NEW_VALUE: 'newValue'
+}
+
 export const APPLICATION_COLLECTION = 'applications'
 export const OW_APPLICATION_COLLECTION = 'owapplications'
 export const CLAIMS_COLLECTION = 'claims'
 export const HERDS_COLLECTION = 'herds'
 export const WITHDRAWAL_REQUESTS_COLLECTION = 'withdrawalrequests'
+export const CHANGE_REQUESTS_COLLECTION = 'changerequests'
 
 export const WITHDRAWAL_FLAG_NOTE = 'Flag added due to withdrawn claim'

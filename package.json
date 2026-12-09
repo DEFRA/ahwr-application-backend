@@ -97,6 +97,7 @@
     "mongodb": "$mongodb",
     "blankie": {
       "@hapi/joi": "npm:joi@17.13.9"
-    }
+    },
+    "mongodb": "7.9.0"
   }
 }
