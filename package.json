@@ -50,7 +50,7 @@
     "http-status-codes": "2.3.0",
     "joi": "18.3.2",
     "mongo-locks": "3.2.0",
-    "mongodb": "7.10.0",
+    "mongodb": "7.9.0",
     "pino": "10.4.0"
   },
   "devDependencies": {
@@ -98,7 +98,7 @@
       "@hapi/joi": "npm:joi@17.13.9"
     },
     "@pulsecron/pulse": {
-      "mongodb": "7.10.0"
+      "mongodb": "7.9.0"
     }
   }
 }
