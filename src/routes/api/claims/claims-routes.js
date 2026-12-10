@@ -179,7 +179,7 @@ export const claimsHandlers = [
   },
   {
     method: 'GET',
-    path: '/api/claims/withdraw-claim-view/{reference}',
+    path: '/api/claims/view-withdraw-claim/{id}',
     options: {
       description: 'Get withdrawal request for a claim',
       handler: getWithdrawalRequestHandler
@@ -192,6 +192,7 @@ export const claimsHandlers = [
       description: 'Update status for a withdrawal request and claim',
       validate: {
         payload: joi.object({
+          id: joi.string().valid().required(),
           reference: joi.string().valid().required(),
           changeDecision: joi.string().valid('APPROVED', 'REJECTED').required(),
           user: joi.string().required()

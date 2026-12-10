@@ -1,5 +1,10 @@
-import { WITHDRAWAL_REQUESTS_COLLECTION, CHANGE_REQUESTS_COLLECTION } from '../constants/index.js'
+import {
+  WITHDRAWAL_REQUESTS_COLLECTION,
+  CHANGE_REQUESTS_COLLECTION,
+  CLAIMS_COLLECTION
+} from '../constants/index.js'
 import { config } from '../config/config.js'
+import { ObjectId } from 'mongodb'
 
 const withdrawalRequestEnabled = config.get('withdrawalRequestEnabled')
 const COLLECTION_TO_USE = withdrawalRequestEnabled
@@ -31,7 +36,7 @@ export const getWithdrawalRequestByClaimReference = async ({ db, claimReference 
     { $match: { claimReference } },
     {
       $lookup: {
-        from: COLLECTION_TO_USE,
+        from: CLAIMS_COLLECTION,
         let: { claimRef: '$claimReference', agreementRef: '$agreementReference' },
         pipeline: [
           {
@@ -57,9 +62,39 @@ export const getWithdrawalRequestByClaimReference = async ({ db, claimReference 
   return result ?? null
 }
 
-export const updateWithdrawalRequest = async ({ reference, status, updatedBy, db }) => {
+export const getWithdrawalRequestById = async ({ db, id }) => {
+  const pipeline = [
+    { $match: { _id: new ObjectId(id) } },
+    {
+      $lookup: {
+        from: CLAIMS_COLLECTION,
+        let: { claimRef: '$claimReference', agreementRef: '$agreementReference' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ['$reference', '$$claimRef'] },
+                  { $eq: ['$applicationReference', '$$agreementRef'] }
+                ]
+              }
+            }
+          }
+        ],
+        as: 'claim'
+      }
+    },
+    { $unwind: { path: '$claim', preserveNullAndEmptyArrays: true } },
+    { $sort: { createdAt: -1 } },
+    { $limit: 1 }
+  ]
+  const [result] = await db.collection(COLLECTION_TO_USE).aggregate(pipeline).toArray()
+  return result ?? null
+}
+
+export const updateWithdrawalRequest = async ({ id, status, updatedBy, db }) => {
   await db.collection(COLLECTION_TO_USE).findOneAndUpdate(
-    { claimReference: reference },
+    { _id: new ObjectId(id) },
     {
       $set: {
         status,
