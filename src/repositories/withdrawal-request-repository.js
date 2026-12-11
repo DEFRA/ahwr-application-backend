@@ -31,44 +31,40 @@ export const createWithdrawalRequest = async ({ db, withdrawalRequest }) => {
   return db.collection(COLLECTION_TO_USE).insertOne(withdrawalRequest)
 }
 
-const  pipelineStatement = [{
-  $lookup: {
-    from: CLAIMS_COLLECTION,
-    let: { claimRef: '$claimReference', agreementRef: '$agreementReference' },
-    pipeline: [
-      {
-        $match: {
-          $expr: {
-            $and: [
-              { $eq: ['$reference', '$$claimRef'] },
-              { $eq: ['$applicationReference', '$$agreementRef'] }
-            ]
+const pipelineStatement = [
+  {
+    $lookup: {
+      from: CLAIMS_COLLECTION,
+      let: { claimRef: '$claimReference', agreementRef: '$agreementReference' },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: ['$reference', '$$claimRef'] },
+                { $eq: ['$applicationReference', '$$agreementRef'] }
+              ]
+            }
           }
         }
-      }
-    ],
-    as: 'claim'
-  }
-},
+      ],
+      as: 'claim'
+    }
+  },
   { $unwind: { path: '$claim', preserveNullAndEmptyArrays: true } },
   { $sort: { createdAt: -1 } },
-  { $limit: 1 }]
+  { $limit: 1 }
+]
 
 export const getWithdrawalRequestByClaimReference = async ({ db, claimReference }) => {
-  const pipeline = [
-    { $match: { claimReference } },
-    ...pipelineStatement
-  ]
+  const pipeline = [{ $match: { claimReference } }, ...pipelineStatement]
   const [result] = await db.collection(COLLECTION_TO_USE).aggregate(pipeline).toArray()
 
   return result ?? null
 }
 
 export const getWithdrawalRequestById = async ({ db, id }) => {
-  const pipeline = [
-    { $match: { _id: new ObjectId(id) } },
-      ...pipelineStatement
-    ]
+  const pipeline = [{ $match: { _id: new ObjectId(id) } }, ...pipelineStatement]
   const [result] = await db.collection(COLLECTION_TO_USE).aggregate(pipeline).toArray()
   return result ?? null
 }
