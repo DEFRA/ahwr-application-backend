@@ -373,9 +373,9 @@ export const processWithdrawalClaimHandler = async (request, h) => {
     })
 
     if (config.get('withdrawalRequestEnabled')) {
-      const withdrawalRequest = await getWithdrawalRequestByClaimReference({
+      const withdrawalRequest = await getWithdrawalRequestById({
         db,
-        claimReference: reference
+        id
       })
       await raiseClaimWithdrawnEvent({
         raisedBy: updatedClaim.updatedBy,

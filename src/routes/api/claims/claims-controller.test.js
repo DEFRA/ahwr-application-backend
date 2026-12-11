@@ -1389,7 +1389,7 @@ describe('processWithdrawalClaimHandler', () => {
     beforeEach(() => {
       config.set('withdrawalRequestEnabled', true)
       getClaimByReference.mockResolvedValue(claim)
-      getWithdrawalRequestByClaimReference.mockResolvedValue(withdrawalRequest)
+      getWithdrawalRequestById.mockResolvedValue(withdrawalRequest)
     })
 
     afterEach(() => {
@@ -1399,9 +1399,9 @@ describe('processWithdrawalClaimHandler', () => {
     it('should be raised with the exact details entered when the request is approved', async () => {
       await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
 
-      expect(getWithdrawalRequestByClaimReference).toHaveBeenCalledWith({
+      expect(getWithdrawalRequestById).toHaveBeenCalledWith({
         db: {},
-        claimReference: 'REBC-VA4R-TRL7'
+        id: requestId
       })
       expect(raiseClaimWithdrawnEvent).toHaveBeenCalledTimes(1)
       expect(raiseClaimWithdrawnEvent).toHaveBeenCalledWith({
@@ -1420,7 +1420,7 @@ describe('processWithdrawalClaimHandler', () => {
     })
 
     it('should still be raised when no stored request is found', async () => {
-      getWithdrawalRequestByClaimReference.mockResolvedValue(null)
+      getWithdrawalRequestById.mockResolvedValue(null)
 
       await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
 
