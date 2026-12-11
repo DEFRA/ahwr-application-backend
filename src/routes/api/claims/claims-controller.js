@@ -8,7 +8,7 @@ import {
   updateClaimStatus
 } from '../../../repositories/claim-repository.js'
 import { findApplication, getApplication } from '../../../repositories/application-repository.js'
-import { raiseClaimEvents } from '../../../event-publisher/index.js'
+import { raiseClaimEvents, raiseClaimWithdrawnEvent } from '../../../event-publisher/index.js'
 import {
   publishRequestForPaymentEvent,
   publishStatusChangeEvent
@@ -357,7 +357,7 @@ export const processWithdrawalClaimHandler = async (request, h) => {
   const context = await getClaimContext(db, claim)
 
   if (changeDecision === 'APPROVED') {
-    await updateClaim(db, {
+    const updatedClaim = await updateClaim(db, {
       reference,
       status: STATUS.WITHDRAWN,
       user,
@@ -374,6 +374,26 @@ export const processWithdrawalClaimHandler = async (request, h) => {
       status: 'APPROVED',
       updatedBy: user
     })
+
+    if (config.get('withdrawalRequestEnabled')) {
+      const withdrawalRequest = await getWithdrawalRequestByClaimReference({
+        db,
+        claimReference: reference
+      })
+      await raiseClaimWithdrawnEvent({
+        raisedBy: updatedClaim.updatedBy,
+        raisedOn: updatedClaim.updatedAt.toISOString(),
+        sbi: context.sbi,
+        data: {
+          reference,
+          applicationReference: context.applicationReference,
+          status: updatedClaim.status,
+          withdrawalReason: withdrawalRequest?.reasonForChange,
+          withdrawalDiscoveryMethod: withdrawalRequest?.issueDiscovery,
+          withdrawalDetails: withdrawalRequest?.changeDetails
+        }
+      })
+    }
   } else {
     //update the withdrawrequest collection
     await updateWithdrawalRequest({
@@ -502,4 +522,6 @@ async function updateClaim(db, claimData) {
   if (status === STATUS.READY_TO_PAY) {
     await publishRequestForPaymentEvent(logger, buildRequestForPaymentMessageBody(claimData))
   }
+
+  return updatedClaim
 }

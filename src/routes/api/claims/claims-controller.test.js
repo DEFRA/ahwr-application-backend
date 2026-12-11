@@ -20,7 +20,7 @@ import {
 } from '../../../repositories/claim-repository.js'
 import { ObjectId } from 'mongodb'
 import { findApplication, getApplication } from '../../../repositories/application-repository.js'
-import { raiseClaimEvents } from '../../../event-publisher/index.js'
+import { raiseClaimEvents, raiseClaimWithdrawnEvent } from '../../../event-publisher/index.js'
 import { STATUS, POULTRY_SCHEME, AHWR_SCHEME } from 'ffc-ahwr-common-library'
 import {
   publishRequestForPaymentEvent,
@@ -1374,6 +1374,70 @@ describe('processWithdrawalClaimHandler', () => {
       updatedBy: 'approver-user'
     })
     expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.OK)
+  })
+
+  describe('claim withdrawn event', () => {
+    const withdrawalRequest = {
+      reasonForChange: 'unintentionalTypingError',
+      issueDiscovery: 'customerContactedRPA',
+      changeDetails: `${'a'.repeat(5000)}, "quoted"\nsecond line`
+    }
+
+    beforeEach(() => {
+      config.set('withdrawalRequestEnabled', true)
+      getClaimByReference.mockResolvedValue(claim)
+      getWithdrawalRequestByClaimReference.mockResolvedValue(withdrawalRequest)
+    })
+
+    afterEach(() => {
+      config.set('withdrawalRequestEnabled', false)
+    })
+
+    it('should be raised with the exact details entered when the request is approved', async () => {
+      await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
+
+      expect(getWithdrawalRequestByClaimReference).toHaveBeenCalledWith({
+        db: {},
+        claimReference: 'REBC-VA4R-TRL7'
+      })
+      expect(raiseClaimWithdrawnEvent).toHaveBeenCalledTimes(1)
+      expect(raiseClaimWithdrawnEvent).toHaveBeenCalledWith({
+        raisedBy: 'approver-user',
+        raisedOn: '2025-04-24T08:24:24.092Z',
+        sbi: '106705779',
+        data: {
+          reference: 'REBC-VA4R-TRL7',
+          applicationReference: 'AHWR-KJLI-2678',
+          status: STATUS.WITHDRAWN,
+          withdrawalReason: 'unintentionalTypingError',
+          withdrawalDiscoveryMethod: 'customerContactedRPA',
+          withdrawalDetails: withdrawalRequest.changeDetails
+        }
+      })
+    })
+
+    it('should still be raised when no stored request is found', async () => {
+      getWithdrawalRequestByClaimReference.mockResolvedValue(null)
+
+      await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
+
+      expect(raiseClaimWithdrawnEvent).toHaveBeenCalledTimes(1)
+      expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.OK)
+    })
+
+    it('should not be raised when the request is rejected', async () => {
+      await processWithdrawalClaimHandler(buildRequest(STATUS.REJECTED), mockHapi)
+
+      expect(raiseClaimWithdrawnEvent).not.toHaveBeenCalled()
+    })
+
+    it('should not be raised when withdrawalRequestEnabled is off', async () => {
+      config.set('withdrawalRequestEnabled', false)
+
+      await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
+
+      expect(raiseClaimWithdrawnEvent).not.toHaveBeenCalled()
+    })
   })
 
   it('should keep the claim in check and mark the request rejected when the decision is REJECTED', async () => {
