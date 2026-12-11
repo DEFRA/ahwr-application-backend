@@ -25,7 +25,7 @@ import {
 } from 'ffc-ahwr-common-library'
 import { claimDataUpdateEvent } from '../../../event-publisher/claim-data-update-event.js'
 import {
-  getWithdrawalRequestByClaimReference,
+  getWithdrawalRequestById,
   updateWithdrawalRequest
 } from '../../../repositories/withdrawal-request-repository.js'
 import { config } from '../../../config/config.js'
@@ -320,15 +320,12 @@ export const getWithdrawalRequestHandler = async (request, h) => {
   }
 
   try {
-    const { reference } = request.params
-    const result = await getWithdrawalRequestByClaimReference({
+    const { id } = request.params
+    const result = await getWithdrawalRequestById({
       db: request.db,
-      claimReference: reference
+      id
     })
 
-    if (!result) {
-      throw Boom.notFound('Withdrawal request not found')
-    }
     return h.response(result).code(StatusCodes.OK)
   } catch (error) {
     request.logger.error({ error }, 'Failed to get withdrawal request')
@@ -342,7 +339,7 @@ export const getWithdrawalRequestHandler = async (request, h) => {
 }
 
 export const processWithdrawalClaimHandler = async (request, h) => {
-  const { reference, changeDecision, user } = request.payload
+  const { id, reference, changeDecision, user } = request.payload
   const { db, logger } = request
 
   const claim = await getClaimByReference(db, reference)
@@ -370,15 +367,15 @@ export const processWithdrawalClaimHandler = async (request, h) => {
     //update the withdrawrequest collection
     await updateWithdrawalRequest({
       db,
-      reference,
+      id,
       status: 'APPROVED',
       updatedBy: user
     })
 
     if (config.get('withdrawalRequestEnabled')) {
-      const withdrawalRequest = await getWithdrawalRequestByClaimReference({
+      const withdrawalRequest = await getWithdrawalRequestById({
         db,
-        claimReference: reference
+        id
       })
       await raiseClaimWithdrawnEvent({
         raisedBy: updatedClaim.updatedBy,
@@ -398,7 +395,7 @@ export const processWithdrawalClaimHandler = async (request, h) => {
     //update the withdrawrequest collection
     await updateWithdrawalRequest({
       db,
-      reference,
+      id,
       status: STATUS.REJECTED,
       updatedBy: user
     })

@@ -699,7 +699,7 @@ describe('claims-routes', () => {
 
       const res = await server.inject({
         method: 'GET',
-        url: '/api/claims/withdraw-claim-view/REBC-VA4R-TRL7'
+        url: '/api/claims/view-withdraw-claim/691df90a35d046309ef9fe45'
       })
 
       expect(res.statusCode).toBe(200)
@@ -714,7 +714,7 @@ describe('claims-routes', () => {
 
       const res = await server.inject({
         method: 'GET',
-        url: '/api/claims/withdraw-claim-view/REBC-VA4R-TRL7'
+        url: '/api/claims/view-withdraw-claim/691df90a35d046309ef9fe45'
       })
 
       expect(res.statusCode).toBe(500)
@@ -729,6 +729,7 @@ describe('claims-routes', () => {
         method: 'PUT',
         url: '/api/claims/process-withdrawal-claim',
         payload: {
+          id: '691df90a35d046309ef9fe45',
           reference: 'REBC-VA4R-TRL7',
           changeDecision: 'APPROVED',
           user: 'test-user'
@@ -744,6 +745,7 @@ describe('claims-routes', () => {
         method: 'PUT',
         url: '/api/claims/process-withdrawal-claim',
         payload: {
+          id: '691df90a35d046309ef9fe45',
           reference: 'REBC-VA4R-TRL7',
           user: 'test-user'
         }
@@ -758,6 +760,7 @@ describe('claims-routes', () => {
         method: 'PUT',
         url: '/api/claims/process-withdrawal-claim',
         payload: {
+          id: '691df90a35d046309ef9fe45',
           reference: 'REBC-VA4R-TRL7',
           changeDecision: 'MAYBE',
           user: 'test-user'
@@ -773,6 +776,22 @@ describe('claims-routes', () => {
         method: 'PUT',
         url: '/api/claims/process-withdrawal-claim',
         payload: {
+          id: '691df90a35d046309ef9fe45',
+          changeDecision: 'REJECTED',
+          user: 'test-user'
+        }
+      })
+
+      expect(res.statusCode).toBe(400)
+      expect(processWithdrawalClaimHandler).not.toHaveBeenCalled()
+    })
+
+    it('should reject a payload missing id with 400 and not call the handler', async () => {
+      const res = await server.inject({
+        method: 'PUT',
+        url: '/api/claims/process-withdrawal-claim',
+        payload: {
+          reference: 'REBC-VA4R-TRL7',
           changeDecision: 'REJECTED',
           user: 'test-user'
         }
@@ -791,6 +810,7 @@ describe('claims-routes', () => {
         method: 'PUT',
         url: '/api/claims/process-withdrawal-claim',
         payload: {
+          id: '691df90a35d046309ef9fe45',
           reference: 'REBC-VA4R-TRL7',
           changeDecision: 'REJECTED',
           user: 'test-user'

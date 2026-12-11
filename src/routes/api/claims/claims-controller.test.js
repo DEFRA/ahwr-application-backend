@@ -29,7 +29,7 @@ import {
 import { isVisitDateAfterPIHuntAndDairyGoLive } from '../../../lib/context-helper.js'
 import { claimDataUpdateEvent } from '../../../event-publisher/claim-data-update-event.js'
 import {
-  getWithdrawalRequestByClaimReference,
+  getWithdrawalRequestById,
   updateWithdrawalRequest
 } from '../../../repositories/withdrawal-request-repository.js'
 import { config } from '../../../config/config.js'
@@ -1202,11 +1202,12 @@ describe('getWithdrawalRequestHandler', () => {
     config.set('withdrawalRequestEnabled', true)
   })
 
+  const requestId = '691df90a35d046309ef9fe45'
   const mockRequest = {
     logger: { error: jest.fn(), info: jest.fn() },
     db: {},
     params: {
-      reference: 'REBC-VA4R-TRL7'
+      id: requestId
     }
   }
   const mockResult = {
@@ -1228,13 +1229,13 @@ describe('getWithdrawalRequestHandler', () => {
   })
 
   it('should return 200 and the result', async () => {
-    getWithdrawalRequestByClaimReference.mockResolvedValue(mockResult)
+    getWithdrawalRequestById.mockResolvedValue(mockResult)
 
     const result = await getWithdrawalRequestHandler(mockRequest, mockHapi)
 
-    expect(getWithdrawalRequestByClaimReference).toHaveBeenCalledWith({
+    expect(getWithdrawalRequestById).toHaveBeenCalledWith({
       db: mockRequest.db,
-      claimReference: 'REBC-VA4R-TRL7'
+      id: requestId
     })
     expect(mockHapi.response).toHaveBeenCalledWith(mockResult)
     expect(mockHapi.code).toHaveBeenCalledWith(StatusCodes.OK)
@@ -1243,7 +1244,7 @@ describe('getWithdrawalRequestHandler', () => {
 
   it('should rethrow Boom errors', async () => {
     const boomError = Boom.badRequest('Invalid input')
-    getWithdrawalRequestByClaimReference.mockRejectedValue(boomError)
+    getWithdrawalRequestById.mockRejectedValue(boomError)
 
     await expect(getWithdrawalRequestHandler(mockRequest, mockHapi)).rejects.toThrow(boomError)
 
@@ -1255,7 +1256,7 @@ describe('getWithdrawalRequestHandler', () => {
 
   it('should wrap non-Boom errors in Boom.internal', async () => {
     const genericError = new Error('Database failure')
-    getWithdrawalRequestByClaimReference.mockRejectedValue(genericError)
+    getWithdrawalRequestById.mockRejectedValue(genericError)
 
     await expect(getWithdrawalRequestHandler(mockRequest, mockHapi)).rejects.toThrow(
       Boom.internal(genericError)
@@ -1274,7 +1275,7 @@ describe('getWithdrawalRequestHandler', () => {
       output: { statusCode: 404 }
     })
 
-    expect(getWithdrawalRequestByClaimReference).not.toHaveBeenCalled()
+    expect(getWithdrawalRequestById).not.toHaveBeenCalled()
   })
 })
 
@@ -1298,10 +1299,12 @@ describe('processWithdrawalClaimHandler', () => {
     herd: { name: 'sheepies' }
   }
 
+  const requestId = '691df90a35d046309ef9fe45'
   const buildRequest = (changeDecision) => ({
     logger: { error: jest.fn(), info: jest.fn() },
     db: {},
     payload: {
+      id: requestId,
       reference: 'REBC-VA4R-TRL7',
       changeDecision,
       user: 'approver-user'
@@ -1369,7 +1372,7 @@ describe('processWithdrawalClaimHandler', () => {
     })
     expect(updateWithdrawalRequest).toHaveBeenCalledWith({
       db: {},
-      reference: 'REBC-VA4R-TRL7',
+      id: requestId,
       status: 'APPROVED',
       updatedBy: 'approver-user'
     })
@@ -1386,7 +1389,7 @@ describe('processWithdrawalClaimHandler', () => {
     beforeEach(() => {
       config.set('withdrawalRequestEnabled', true)
       getClaimByReference.mockResolvedValue(claim)
-      getWithdrawalRequestByClaimReference.mockResolvedValue(withdrawalRequest)
+      getWithdrawalRequestById.mockResolvedValue(withdrawalRequest)
     })
 
     afterEach(() => {
@@ -1396,9 +1399,9 @@ describe('processWithdrawalClaimHandler', () => {
     it('should be raised with the exact details entered when the request is approved', async () => {
       await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
 
-      expect(getWithdrawalRequestByClaimReference).toHaveBeenCalledWith({
+      expect(getWithdrawalRequestById).toHaveBeenCalledWith({
         db: {},
-        claimReference: 'REBC-VA4R-TRL7'
+        id: requestId
       })
       expect(raiseClaimWithdrawnEvent).toHaveBeenCalledTimes(1)
       expect(raiseClaimWithdrawnEvent).toHaveBeenCalledWith({
@@ -1417,7 +1420,7 @@ describe('processWithdrawalClaimHandler', () => {
     })
 
     it('should still be raised when no stored request is found', async () => {
-      getWithdrawalRequestByClaimReference.mockResolvedValue(null)
+      getWithdrawalRequestById.mockResolvedValue(null)
 
       await processWithdrawalClaimHandler(buildRequest('APPROVED'), mockHapi)
 
@@ -1447,7 +1450,7 @@ describe('processWithdrawalClaimHandler', () => {
 
     expect(updateWithdrawalRequest).toHaveBeenCalledWith({
       db: {},
-      reference: 'REBC-VA4R-TRL7',
+      id: requestId,
       status: STATUS.REJECTED,
       updatedBy: 'approver-user'
     })
