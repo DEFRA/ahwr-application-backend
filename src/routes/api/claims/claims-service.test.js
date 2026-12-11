@@ -711,11 +711,13 @@ describe('withdrawClaim', () => {
           claimReference: reference,
           agreementReference: 'IAHW-1234-APP1',
           sbi: '123456789',
-          reasonForWithdrawal: 'unintentionalTypingError',
+          reasonForChange: 'unintentionalTypingError',
           issueDiscovery: 'customerContactedRPA',
-          withdrawalDetails: 'The date of visit was a typo',
+          changeDetails: 'The date of visit was a typo',
           createdBy: 'admin',
-          createdAt: expect.any(Date)
+          createdAt: expect.any(Date),
+          status: 'PENDING',
+          typeOfChange: 'CLAIM_WITHDRAWN'
         }
       })
     })
@@ -729,7 +731,7 @@ describe('withdrawClaim', () => {
     it('stores the withdrawal details with the pending request', async () => {
       await withdrawClaim({ db, reference, withdrawal, user: 'admin' })
 
-      expect(createWithdrawalRequest.mock.calls[0][0].withdrawalRequest.withdrawalDetails).toBe(
+      expect(createWithdrawalRequest.mock.calls[0][0].withdrawalRequest.changeDetails).toBe(
         'The date of visit was a typo'
       )
     })
@@ -838,38 +840,16 @@ describe('withdrawClaim when withdrawalRequestEnabled is off (pre AHWR-2298 beha
     expect(result).toBe(updatedClaim)
   })
 
-  it('raises the withdrawn event with the exact withdrawal details entered', async () => {
+  it('raises the withdrawn event without the withdrawal details', async () => {
     await withdrawClaim({ db, reference, withdrawal, user: 'admin' })
 
-    expect(raiseClaimWithdrawnEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sbi: '123456789',
-        data: {
-          reference,
-          applicationReference: 'IAHW-1234-APP1',
-          status: 'WITHDRAWN',
-          withdrawalReason: 'unintentionalTypingError',
-          withdrawalDiscoveryMethod: 'customerContactedRPA',
-          withdrawalDetails: 'The date of visit was a typo'
-        }
-      })
-    )
-  })
-
-  it('keeps long, multi-line withdrawal details unchanged in the withdrawn event', async () => {
-    const withdrawalDetails = `${'a'.repeat(5000)}, "quoted"\nsecond line <b>&</b>`
-
-    await withdrawClaim({
-      db,
+    expect(raiseClaimWithdrawnEvent.mock.calls[0][0].data).toStrictEqual({
       reference,
-      withdrawal: { ...withdrawal, withdrawalDetails },
-      user: 'admin'
+      applicationReference: 'IAHW-1234-APP1',
+      status: 'WITHDRAWN',
+      withdrawalReason: 'unintentionalTypingError',
+      withdrawalDiscoveryMethod: 'customerContactedRPA'
     })
-
-    expect(raiseClaimWithdrawnEvent.mock.calls[0][0].data.withdrawalDetails).toBe(withdrawalDetails)
-    expect(createWithdrawalRequest.mock.calls[0][0].withdrawalRequest.withdrawalDetails).toBe(
-      withdrawalDetails
-    )
   })
 
   it.each([undefined, false])(

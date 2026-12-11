@@ -8,7 +8,7 @@ import {
   updateClaimStatus
 } from '../../../repositories/claim-repository.js'
 import { findApplication, getApplication } from '../../../repositories/application-repository.js'
-import { raiseClaimEvents } from '../../../event-publisher/index.js'
+import { raiseClaimEvents, raiseClaimWithdrawnEvent } from '../../../event-publisher/index.js'
 import {
   publishRequestForPaymentEvent,
   publishStatusChangeEvent
@@ -24,6 +24,11 @@ import {
   POULTRY_SCHEME
 } from 'ffc-ahwr-common-library'
 import { claimDataUpdateEvent } from '../../../event-publisher/claim-data-update-event.js'
+import {
+  getWithdrawalRequestByClaimReference,
+  updateWithdrawalRequest
+} from '../../../repositories/withdrawal-request-repository.js'
+import { config } from '../../../config/config.js'
 
 export const createClaimHandler = async (request, h) => {
   try {
@@ -161,108 +166,22 @@ export const updateClaimStatusHandler = async (request, h) => {
     return respondClaimWithdrawn(h)
   }
 
-  const {
-    amount,
-    typeOfLivestock,
-    typesOfPoultry,
-    reviewTestResults,
-    vetVisitsReviewTestResults,
-    piHuntRecommended,
-    piHuntAllAnimals
-  } = claim.data || {}
-
-  const { applicationReference, type } = claim
-
-  const application = await getApplication({
-    db,
-    reference: applicationReference
-  })
-
-  const { crn, frn, sbi } = application.organisation || {}
+  const context = await getClaimContext(db, claim)
 
   if (claim.status === status) {
     logger.info(`Claim ${reference} already has status ${status}, no update needed.`)
     return h.response().code(StatusCodes.NO_CONTENT)
   }
 
-  const updatedClaim = await updateClaimStatus({
-    db,
+  await updateClaim(db, {
     reference,
     status,
     user,
-    updatedAt: new Date(),
-    note
+    note,
+    claim,
+    logger,
+    ...context
   })
-
-  await raiseClaimEvents(
-    {
-      message: 'Claim has been updated',
-      claim: { ...updatedClaim, id: updatedClaim._id.toString() },
-      note,
-      raisedBy: updatedClaim.updatedBy,
-      raisedOn: updatedClaim.updatedAt
-    },
-    sbi
-  )
-
-  let statusChangeMessageBody
-  if (getScheme(applicationReference) === POULTRY_SCHEME) {
-    statusChangeMessageBody = {
-      crn,
-      sbi,
-      agreementReference: applicationReference,
-      claimReference: reference,
-      claimStatus: status,
-      claimType: type,
-      typesOfPoultry,
-      claimAmount: amount,
-      dateTime: new Date(),
-      herdName: claim.herd.name
-    }
-  } else {
-    statusChangeMessageBody = {
-      crn,
-      sbi,
-      agreementReference: applicationReference,
-      claimReference: reference,
-      claimStatus: status,
-      claimType: type,
-      typeOfLivestock,
-      reviewTestResults: reviewTestResults ?? vetVisitsReviewTestResults,
-      piHuntRecommended,
-      piHuntAllAnimals,
-      claimAmount: amount,
-      dateTime: new Date(),
-      herdName: claim.herd?.name ?? getUnnamedHerdValueByTypeOfLivestock(typeOfLivestock)
-    }
-  }
-  await publishStatusChangeEvent(logger, statusChangeMessageBody)
-
-  if (status === STATUS.READY_TO_PAY) {
-    let messageBody
-    if (getScheme(applicationReference) === POULTRY_SCHEME) {
-      messageBody = {
-        whichReview: 'poultry',
-        reference,
-        sbi,
-        frn
-      }
-    } else {
-      const optionalPiHuntValue = getOptionalPiHuntValue(claim)
-      messageBody = {
-        reference,
-        sbi,
-        whichReview: typeOfLivestock,
-        isEndemics: true,
-        claimType: claim.type,
-        dateOfVisit: claim.data.dateOfVisit,
-        reviewTestResults: reviewTestResults ?? vetVisitsReviewTestResults,
-        frn,
-        optionalPiHuntValue
-      }
-    }
-    await publishRequestForPaymentEvent(logger, messageBody)
-  }
 
   return h.response().code(StatusCodes.OK)
 }
@@ -358,3 +277,251 @@ const getOptionalPiHuntValue = (claim) => {
 
 const getUnnamedHerdValueByTypeOfLivestock = (typeOfLivestock) =>
   typeOfLivestock === TYPE_OF_LIVESTOCK.SHEEP ? UNNAMED_FLOCK : UNNAMED_HERD
+
+const getClaimContext = async (db, claim) => {
+  const {
+    amount,
+    typeOfLivestock,
+    typesOfPoultry,
+    reviewTestResults,
+    vetVisitsReviewTestResults,
+    piHuntRecommended,
+    piHuntAllAnimals
+  } = claim.data || {}
+
+  const { applicationReference, type } = claim
+
+  const application = await getApplication({
+    db,
+    reference: applicationReference
+  })
+
+  const { crn, frn, sbi } = application.organisation || {}
+
+  return {
+    amount,
+    typeOfLivestock,
+    typesOfPoultry,
+    reviewTestResults,
+    vetVisitsReviewTestResults,
+    piHuntRecommended,
+    piHuntAllAnimals,
+    applicationReference,
+    type,
+    crn,
+    frn,
+    sbi
+  }
+}
+
+export const getWithdrawalRequestHandler = async (request, h) => {
+  if (!config.get('withdrawalRequestEnabled')) {
+    throw Boom.notFound('Withdrawal request is not enabled')
+  }
+
+  try {
+    const { reference } = request.params
+    const result = await getWithdrawalRequestByClaimReference({
+      db: request.db,
+      claimReference: reference
+    })
+
+    if (!result) {
+      throw Boom.notFound('Withdrawal request not found')
+    }
+    return h.response(result).code(StatusCodes.OK)
+  } catch (error) {
+    request.logger.error({ error }, 'Failed to get withdrawal request')
+
+    if (Boom.isBoom(error)) {
+      throw error
+    }
+
+    throw Boom.internal(error)
+  }
+}
+
+export const processWithdrawalClaimHandler = async (request, h) => {
+  const { reference, changeDecision, user } = request.payload
+  const { db, logger } = request
+
+  const claim = await getClaimByReference(db, reference)
+  if (!claim) {
+    return h.response('Not Found').code(StatusCodes.NOT_FOUND).takeover()
+  }
+
+  if (claim.status === STATUS.WITHDRAWN) {
+    return respondClaimWithdrawn(h)
+  }
+
+  const context = await getClaimContext(db, claim)
+
+  if (changeDecision === 'APPROVED') {
+    const updatedClaim = await updateClaim(db, {
+      reference,
+      status: STATUS.WITHDRAWN,
+      user,
+      note: 'Withdrawal request approved',
+      claim,
+      logger,
+      isWithdrawalRequested: false,
+      ...context
+    })
+    //update the withdrawrequest collection
+    await updateWithdrawalRequest({
+      db,
+      reference,
+      status: 'APPROVED',
+      updatedBy: user
+    })
+
+    if (config.get('withdrawalRequestEnabled')) {
+      const withdrawalRequest = await getWithdrawalRequestByClaimReference({
+        db,
+        claimReference: reference
+      })
+      await raiseClaimWithdrawnEvent({
+        raisedBy: updatedClaim.updatedBy,
+        raisedOn: updatedClaim.updatedAt.toISOString(),
+        sbi: context.sbi,
+        data: {
+          reference,
+          applicationReference: context.applicationReference,
+          status: updatedClaim.status,
+          withdrawalReason: withdrawalRequest?.reasonForChange,
+          withdrawalDiscoveryMethod: withdrawalRequest?.issueDiscovery,
+          withdrawalDetails: withdrawalRequest?.changeDetails
+        }
+      })
+    }
+  } else {
+    //update the withdrawrequest collection
+    await updateWithdrawalRequest({
+      db,
+      reference,
+      status: STATUS.REJECTED,
+      updatedBy: user
+    })
+    await updateClaimStatus({
+      db,
+      reference,
+      status: STATUS.IN_CHECK,
+      user,
+      updatedAt: new Date(),
+      note: 'Withdrawal request rejected',
+      isWithdrawalRequested: false
+    })
+  }
+
+  return h.response().code(StatusCodes.OK)
+}
+
+const buildStatusChangeMessageBody = (claimData) => {
+  const {
+    claim,
+    crn,
+    sbi,
+    applicationReference,
+    reference,
+    status,
+    type,
+    typesOfPoultry,
+    typeOfLivestock,
+    reviewTestResults,
+    vetVisitsReviewTestResults,
+    piHuntRecommended,
+    piHuntAllAnimals,
+    amount
+  } = claimData
+
+  const messageBody = {
+    crn,
+    sbi,
+    agreementReference: applicationReference,
+    claimReference: reference,
+    claimStatus: status,
+    claimType: type,
+    claimAmount: amount,
+    dateTime: new Date()
+  }
+
+  if (getScheme(applicationReference) === POULTRY_SCHEME) {
+    return { ...messageBody, typesOfPoultry, herdName: claim.herd.name }
+  }
+
+  return {
+    ...messageBody,
+    typeOfLivestock,
+    reviewTestResults: reviewTestResults ?? vetVisitsReviewTestResults,
+    piHuntRecommended,
+    piHuntAllAnimals,
+    herdName: claim.herd?.name ?? getUnnamedHerdValueByTypeOfLivestock(typeOfLivestock)
+  }
+}
+
+const buildRequestForPaymentMessageBody = (claimData) => {
+  const {
+    claim,
+    sbi,
+    frn,
+    applicationReference,
+    reference,
+    typeOfLivestock,
+    reviewTestResults,
+    vetVisitsReviewTestResults
+  } = claimData
+
+  if (getScheme(applicationReference) === POULTRY_SCHEME) {
+    return {
+      whichReview: 'poultry',
+      reference,
+      sbi,
+      frn
+    }
+  }
+
+  return {
+    reference,
+    sbi,
+    whichReview: typeOfLivestock,
+    isEndemics: true,
+    claimType: claim.type,
+    dateOfVisit: claim.data.dateOfVisit,
+    reviewTestResults: reviewTestResults ?? vetVisitsReviewTestResults,
+    frn,
+    optionalPiHuntValue: getOptionalPiHuntValue(claim)
+  }
+}
+
+async function updateClaim(db, claimData) {
+  const { reference, status, user, note, sbi, logger } = claimData
+
+  const updatedClaim = await updateClaimStatus({
+    db,
+    reference,
+    status,
+    user,
+    updatedAt: new Date(),
+    note,
+    isWithdrawalRequested: claimData.isWithdrawalRequested
+  })
+
+  await raiseClaimEvents(
+    {
+      message: 'Claim has been updated',
+      claim: { ...updatedClaim, id: updatedClaim._id.toString() },
+      note,
+      raisedBy: updatedClaim.updatedBy,
+      raisedOn: updatedClaim.updatedAt
+    },
+    sbi
+  )
+
+  await publishStatusChangeEvent(logger, buildStatusChangeMessageBody(claimData))
+
+  if (status === STATUS.READY_TO_PAY) {
+    await publishRequestForPaymentEvent(logger, buildRequestForPaymentMessageBody(claimData))
+  }
+
+  return updatedClaim
+}

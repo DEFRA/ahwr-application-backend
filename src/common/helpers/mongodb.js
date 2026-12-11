@@ -2,7 +2,10 @@ import { MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 import { createApplicationIndexes } from '../../repositories/application-repository.js'
 import { createClaimIndexes } from '../../repositories/claim-repository.js'
-import { createWithdrawalRequestIndexes } from '../../repositories/withdrawal-request-repository.js'
+import {
+  createWithdrawalRequestIndexes,
+  createChangeRequestsIndexes
+} from '../../repositories/withdrawal-request-repository.js'
 import os from 'node:os'
 
 export const mongoDb = {
@@ -52,4 +55,5 @@ async function createIndexes(db) {
   await createApplicationIndexes(db)
   await createClaimIndexes(db)
   await createWithdrawalRequestIndexes(db)
+  await createChangeRequestsIndexes(db)
 }
