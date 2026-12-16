@@ -148,6 +148,8 @@ export const CHANGELOG_DB_FIELDS = {
   SBI: 'sbi',
   CREATED_AT: 'createdAt',
   CREATED_BY: 'createdBy',
+  UPDATED_AT: 'updatedAt',
+  UPDATED_BY: 'updatedBy',
   REASON_FOR_CHANGE: 'reasonForChange',
   CHANGE_DETAILS: 'changeDetails',
   ISSUE_DISCOVERY: 'issueDiscovery',
