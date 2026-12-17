@@ -23,7 +23,7 @@ const evalSortField = (sort) => {
 const getDefaultSort = () => ({ field: 'createdAt', direction: 'DESC' })
 
 export const searchChangeLogs = async (db, criteria, offset, limit, sort = getDefaultSort()) => {
-  const { changeType, changeStatus } = criteria
+  const { changeType, changeStatus, agreementType } = criteria
 
   const query = {}
 
@@ -32,6 +32,9 @@ export const searchChangeLogs = async (db, criteria, offset, limit, sort = getDe
   }
   if (changeStatus !== 'ALL') {
     query.status = changeStatus
+  }
+  if (agreementType !== 'ALL') {
+    query.agreementType = agreementType
   }
 
   const pipeline = [
