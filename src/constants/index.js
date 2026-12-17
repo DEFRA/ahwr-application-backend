@@ -97,16 +97,16 @@ export const CHANGELOG_TYPES = {
     text: 'Test result'
   },
 
-  URN: {
-    value: 'URN',
+  URN_CHANGED: {
+    value: 'URN_CHANGED',
     text: 'URN changed'
   },
   SAMPLE_DATE: {
     value: 'SAMPLE_DATE',
     text: 'Sample date'
   },
-  VET_VISIT_DATE: {
-    value: 'VET_VISIT_DATE',
+  DATE_OF_VISIT_CHANGED: {
+    value: 'DATE_OF_VISIT_CHANGED',
     text: 'Date of visit changed'
   },
   HERD_CPH: {
