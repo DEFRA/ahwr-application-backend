@@ -144,7 +144,9 @@ export const CHANGELOG_STATUS = {
 
 export const CHANGELOG_DB_FIELDS = {
   CLAIM_REFERENCE: 'claimReference',
+  CLAIM_TYPE: 'claimType',
   AGREEMENT_REFERENCE: 'agreementReference',
+  AGREEMENT_TYPE: 'agreementType',
   SBI: 'sbi',
   CREATED_AT: 'createdAt',
   CREATED_BY: 'createdBy',
