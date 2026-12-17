@@ -28,7 +28,21 @@ export const createChangeRequestsIndexes = async (db) => {
 }
 
 export const createWithdrawalRequest = async ({ db, withdrawalRequest }) => {
-  return db.collection(COLLECTION_TO_USE).insertOne(withdrawalRequest)
+  const { claimReference, agreementReference } = withdrawalRequest
+
+  const searchClaim = await db
+    .collection(CLAIMS_COLLECTION)
+    .find({ reference: claimReference })
+    .toArray()
+  const claimType =
+    claimReference && searchClaim && searchClaim.length > 0 ? searchClaim[0].type : 'N/A'
+  const agreementType = agreementReference.split('-')[0] === 'IAHW' ? 'IAHW' : 'PBR'
+
+  return db.collection(COLLECTION_TO_USE).insertOne({
+    claimType: claimType,
+    agreementType: agreementType,
+    ...withdrawalRequest
+  })
 }
 
 const pipelineStatement = [
