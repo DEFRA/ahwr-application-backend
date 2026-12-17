@@ -25,7 +25,7 @@ const getDefaultSort = () => ({ field: 'createdAt', direction: 'DESC' })
 export const searchChangeLogs = async (db, criteria, offset, limit, sort = getDefaultSort()) => {
   const { changeType, changeStatus } = criteria
 
-  let query = {}
+  const query = {}
 
   if (changeType !== 'ALL') {
     query.typeOfChange = changeType
