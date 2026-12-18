@@ -150,10 +150,14 @@ describe('changelogs-search-repository', () => {
     })
 
     describe('with sorting', () => {
-      it('should sort by status in ascending order when sort field is status', async () => {
+      it.each([
+        ['status in ascending order', 'status', 'ASC', { status: 1 }],
+        ['status in descending order', 'status', 'DESC', { status: -1 }],
+        ['claim date using createdAt field', 'claim date', 'ASC', { createdAt: 1 }]
+      ])('should sort by %s', async (_description, field, direction, sort) => {
         const mockResult = [
           {
-            data: [{ _id: 1, status: 'APPROVED' }],
+            data: [{ _id: 1 }],
             total: [{ total: 1 }]
           }
         ]
@@ -164,72 +168,14 @@ describe('changelogs-search-repository', () => {
           { changeType: 'ALL', changeStatus: 'ALL', agreementType: 'ALL' },
           0,
           10,
-          { field: 'status', direction: 'ASC' }
+          { field, direction }
         )
 
         expect(mockAggregate).toHaveBeenCalledWith(
           expect.arrayContaining([
             {
               $facet: {
-                data: [{ $sort: { status: 1 } }, { $skip: 0 }, { $limit: 10 }],
-                total: [{ $count: 'total' }]
-              }
-            }
-          ])
-        )
-      })
-
-      it('should sort by status in descending order', async () => {
-        const mockResult = [
-          {
-            data: [{ _id: 1, status: 'APPROVED' }],
-            total: [{ total: 1 }]
-          }
-        ]
-        mockToArray.mockResolvedValueOnce(mockResult)
-
-        await searchChangeLogs(
-          mockDb,
-          { changeType: 'ALL', changeStatus: 'ALL', agreementType: 'ALL' },
-          0,
-          10,
-          { field: 'status', direction: 'DESC' }
-        )
-
-        expect(mockAggregate).toHaveBeenCalledWith(
-          expect.arrayContaining([
-            {
-              $facet: {
-                data: [{ $sort: { status: -1 } }, { $skip: 0 }, { $limit: 10 }],
-                total: [{ $count: 'total' }]
-              }
-            }
-          ])
-        )
-      })
-
-      it('should sort by claim date using createdAt field', async () => {
-        const mockResult = [
-          {
-            data: [{ _id: 1, createdAt: '2024-01-01' }],
-            total: [{ total: 1 }]
-          }
-        ]
-        mockToArray.mockResolvedValueOnce(mockResult)
-
-        await searchChangeLogs(
-          mockDb,
-          { changeType: 'ALL', changeStatus: 'ALL', agreementType: 'ALL' },
-          0,
-          10,
-          { field: 'claim date', direction: 'ASC' }
-        )
-
-        expect(mockAggregate).toHaveBeenCalledWith(
-          expect.arrayContaining([
-            {
-              $facet: {
-                data: [{ $sort: { createdAt: 1 } }, { $skip: 0 }, { $limit: 10 }],
+                data: [{ $sort: sort }, { $skip: 0 }, { $limit: 10 }],
                 total: [{ $count: 'total' }]
               }
             }
