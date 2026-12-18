@@ -67,9 +67,7 @@ describe('changelogs-search-repository', () => {
         )
 
         expect(mockAggregate).toHaveBeenCalledWith(
-          expect.arrayContaining([
-            { $match: { typeOfChange: 'REHOMING' } }
-          ])
+          expect.arrayContaining([{ $match: { typeOfChange: 'REHOMING' } }])
         )
       })
     })
@@ -92,9 +90,7 @@ describe('changelogs-search-repository', () => {
         )
 
         expect(mockAggregate).toHaveBeenCalledWith(
-          expect.arrayContaining([
-            { $match: { status: 'APPROVED' } }
-          ])
+          expect.arrayContaining([{ $match: { status: 'APPROVED' } }])
         )
       })
     })
@@ -117,9 +113,7 @@ describe('changelogs-search-repository', () => {
         )
 
         expect(mockAggregate).toHaveBeenCalledWith(
-          expect.arrayContaining([
-            { $match: { agreementType: 'IAHW' } }
-          ])
+          expect.arrayContaining([{ $match: { agreementType: 'IAHW' } }])
         )
       })
     })
@@ -355,11 +349,7 @@ describe('changelogs-search-repository', () => {
           expect.arrayContaining([
             {
               $facet: {
-                data: [
-                  { $sort: { 'data.typeOfLivestock': 1 } },
-                  { $skip: 0 },
-                  { $limit: 10 }
-                ],
+                data: [{ $sort: { 'data.typeOfLivestock': 1 } }, { $skip: 0 }, { $limit: 10 }],
                 total: [{ $count: 'total' }]
               }
             }
@@ -762,9 +752,7 @@ describe('changelogs-search-repository', () => {
       it('should handle complex scenario with all filters, custom sort, and pagination', async () => {
         const mockResult = [
           {
-            data: [
-              { _id: 1, reference: 'CHG-001', status: 'APPROVED', typeOfChange: 'REHOMING' }
-            ],
+            data: [{ _id: 1, reference: 'CHG-001', status: 'APPROVED', typeOfChange: 'REHOMING' }],
             total: [{ total: 50 }]
           }
         ]

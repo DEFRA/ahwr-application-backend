@@ -1,7 +1,4 @@
-import {
-  createHerd,
-  getHerdById
-} from '../../../repositories/herd-repository.js'
+import { createHerd, getHerdById } from '../../../repositories/herd-repository.js'
 import { processSite } from './site-processor.js'
 
 jest.mock('../../../repositories/herd-repository.js')

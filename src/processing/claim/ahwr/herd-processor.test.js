@@ -56,20 +56,17 @@ describe('processHerd', () => {
           db
         })
 
-        expect(createHerd).toHaveBeenCalledWith(
-          db,
-          {
-            id: '01d6b3f1-3fa2-465e-8dc7-cc28393ba902',
-            version: 1,
-            name: 'Herd A',
-            cph: '12/345/6789',
-            createdBy,
-            applicationReference,
-            species: typeOfLivestock,
-            reasons: ['uniqueHealthNeeds'],
-            isCurrent: true
-          }
-        )
+        expect(createHerd).toHaveBeenCalledWith(db, {
+          id: '01d6b3f1-3fa2-465e-8dc7-cc28393ba902',
+          version: 1,
+          name: 'Herd A',
+          cph: '12/345/6789',
+          createdBy,
+          applicationReference,
+          species: typeOfLivestock,
+          reasons: ['uniqueHealthNeeds'],
+          isCurrent: true
+        })
         expect(result.updated).toBe(true)
         expect(result.herdData.id).toBe('01d6b3f1-3fa2-465e-8dc7-cc28393ba902')
         expect(logger.info).not.toHaveBeenCalledWith('Herd has not changed')

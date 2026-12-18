@@ -50,15 +50,19 @@ describe('withdrawal-request-repository', () => {
   describe('createWithdrawalRequest', () => {
     it('should insert the withdrawal request into the collection', async () => {
       const mockInsertOne = jest.fn().mockResolvedValue({ insertedId: 'abc' })
-      const mockFind = jest.fn().mockReturnValue({ toArray: jest.fn().mockResolvedValue([{ type: 'beef' }]) })
+      const mockFind = jest
+        .fn()
+        .mockReturnValue({ toArray: jest.fn().mockResolvedValue([{ type: 'beef' }]) })
       const mockClaimsCollection = { find: mockFind }
       const mockWithdrawalCollection = { insertOne: mockInsertOne }
-      const mockDb = { collection: jest.fn((collectionName) => {
-        if (collectionName === CLAIMS_COLLECTION) {
-          return mockClaimsCollection
-        }
-        return mockWithdrawalCollection
-      }) }
+      const mockDb = {
+        collection: jest.fn((collectionName) => {
+          if (collectionName === CLAIMS_COLLECTION) {
+            return mockClaimsCollection
+          }
+          return mockWithdrawalCollection
+        })
+      }
       const withdrawalRequest = {
         claimReference: 'REBC-VA4R-TRL7',
         agreementReference: 'IAHW-1234-APP1',
