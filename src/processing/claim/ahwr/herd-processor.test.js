@@ -1,4 +1,3 @@
-import crypto from 'crypto'
 import {
   createHerd,
   getHerdById,
@@ -12,11 +11,15 @@ import { arraysAreEqual } from '../../../lib/array-utils.js'
 import { processHerd } from './herd-processor.js'
 import { raiseHerdEvent } from '../../../event-publisher/index.js'
 
-jest.mock('crypto')
 jest.mock('../../../repositories/herd-repository.js')
 jest.mock('../../../repositories/claim-repository.js')
 jest.mock('../../../lib/array-utils.js')
 jest.mock('../../../event-publisher/index.js')
+
+// Mock the crypto module before importing processHerd
+jest.mock('node:crypto', () => ({
+  randomUUID: jest.fn(() => '01d6b3f1-3fa2-465e-8dc7-cc28393ba902')
+}))
 
 describe('processHerd', () => {
   const logger = { info: jest.fn() }
@@ -29,7 +32,6 @@ describe('processHerd', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     arraysAreEqual.mockImplementation((a, b) => JSON.stringify(a) === JSON.stringify(b))
-    crypto.randomUUID.mockReturnValue('01d6b3f1-3fa2-465e-8dc7-cc28393ba902')
   })
 
   describe('processHerd', () => {
@@ -56,14 +58,17 @@ describe('processHerd', () => {
 
         expect(createHerd).toHaveBeenCalledWith(
           db,
-          expect.objectContaining({
+          {
             id: '01d6b3f1-3fa2-465e-8dc7-cc28393ba902',
             version: 1,
             name: 'Herd A',
             cph: '12/345/6789',
             createdBy,
-            applicationReference
-          })
+            applicationReference,
+            species: typeOfLivestock,
+            reasons: ['uniqueHealthNeeds'],
+            isCurrent: true
+          }
         )
         expect(result.updated).toBe(true)
         expect(result.herdData.id).toBe('01d6b3f1-3fa2-465e-8dc7-cc28393ba902')
