@@ -34,9 +34,11 @@ export const createWithdrawalRequest = async ({ db, withdrawalRequest }) => {
     .collection(CLAIMS_COLLECTION)
     .find({ reference: claimReference })
     .toArray()
+
   const claimType =
     claimReference && searchClaim && searchClaim.length > 0 ? searchClaim[0].type : 'N/A'
-  const agreementType = agreementReference.split('-')[0] === 'IAHW' ? 'IAHW' : 'PBR'
+
+  const agreementType = ['IAHW', 'AHWR'].includes(agreementReference.split('-')[0]) ? 'IAHW' : 'PBR'
 
   return db.collection(COLLECTION_TO_USE).insertOne({
     claimType: claimType,
