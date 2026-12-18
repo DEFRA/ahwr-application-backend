@@ -1,9 +1,11 @@
-import crypto from 'crypto'
 import { createHerd, getHerdById } from '../../../repositories/herd-repository.js'
 import { processSite } from './site-processor.js'
 
-jest.mock('crypto')
 jest.mock('../../../repositories/herd-repository.js')
+
+jest.mock('node:crypto', () => ({
+  randomUUID: jest.fn(() => '01d6b3f1-3fa2-465e-8dc7-cc28393ba902')
+}))
 
 describe('processSite', () => {
   const db = {}
@@ -12,7 +14,6 @@ describe('processSite', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    crypto.randomUUID.mockReturnValue('01d6b3f1-3fa2-465e-8dc7-cc28393ba902')
   })
 
   describe('create new site', () => {

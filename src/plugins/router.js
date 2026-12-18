@@ -2,6 +2,7 @@ import { health } from '../routes/health.js'
 import { latestContactDetailsHandlers } from '../routes/api/latest-contact-details.js'
 import { applicationHistoryHandlers } from '../routes/api/application-history.js'
 import { claimsHandlers } from '../routes/api/claims/claims-routes.js'
+import { changeLogsHandlers } from '../routes/api/changelogs/changelogs-routes.js'
 import { contactHistoryHandlers } from '../routes/api/contact-history.js'
 import { applicationRoutes } from '../routes/api/applications/applications-routes.js'
 import { flagHandlers } from '../routes/api/flags/flags-routes.js'
@@ -20,6 +21,7 @@ const router = {
         .concat(applicationHistoryHandlers)
         .concat(claimHistoryHandlers)
         .concat(claimsHandlers)
+        .concat(changeLogsHandlers)
         .concat(contactHistoryHandlers)
         .concat(flagHandlers)
         .concat(supportHandlers)

@@ -97,16 +97,16 @@ export const CHANGELOG_TYPES = {
     text: 'Test result'
   },
 
-  URN: {
-    value: 'URN',
+  URN_CHANGED: {
+    value: 'URN_CHANGED',
     text: 'URN changed'
   },
   SAMPLE_DATE: {
     value: 'SAMPLE_DATE',
     text: 'Sample date'
   },
-  VET_VISIT_DATE: {
-    value: 'VET_VISIT_DATE',
+  DATE_OF_VISIT_CHANGED: {
+    value: 'DATE_OF_VISIT_CHANGED',
     text: 'Date of visit changed'
   },
   HERD_CPH: {
@@ -144,10 +144,14 @@ export const CHANGELOG_STATUS = {
 
 export const CHANGELOG_DB_FIELDS = {
   CLAIM_REFERENCE: 'claimReference',
+  CLAIM_TYPE: 'claimType',
   AGREEMENT_REFERENCE: 'agreementReference',
+  AGREEMENT_TYPE: 'agreementType',
   SBI: 'sbi',
   CREATED_AT: 'createdAt',
   CREATED_BY: 'createdBy',
+  UPDATED_AT: 'updatedAt',
+  UPDATED_BY: 'updatedBy',
   REASON_FOR_CHANGE: 'reasonForChange',
   CHANGE_DETAILS: 'changeDetails',
   ISSUE_DISCOVERY: 'issueDiscovery',

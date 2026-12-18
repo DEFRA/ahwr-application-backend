@@ -50,8 +50,19 @@ describe('withdrawal-request-repository', () => {
   describe('createWithdrawalRequest', () => {
     it('should insert the withdrawal request into the collection', async () => {
       const mockInsertOne = jest.fn().mockResolvedValue({ insertedId: 'abc' })
-      const mockCollection = { insertOne: mockInsertOne }
-      const mockDb = { collection: jest.fn(() => mockCollection) }
+      const mockFind = jest
+        .fn()
+        .mockReturnValue({ toArray: jest.fn().mockResolvedValue([{ type: 'beef' }]) })
+      const mockClaimsCollection = { find: mockFind }
+      const mockWithdrawalCollection = { insertOne: mockInsertOne }
+      const mockDb = {
+        collection: jest.fn((collectionName) => {
+          if (collectionName === CLAIMS_COLLECTION) {
+            return mockClaimsCollection
+          }
+          return mockWithdrawalCollection
+        })
+      }
       const withdrawalRequest = {
         claimReference: 'REBC-VA4R-TRL7',
         agreementReference: 'IAHW-1234-APP1',
@@ -63,8 +74,13 @@ describe('withdrawal-request-repository', () => {
 
       const result = await createWithdrawalRequest({ db: mockDb, withdrawalRequest })
 
+      expect(mockDb.collection).toHaveBeenCalledWith(CLAIMS_COLLECTION)
       expect(mockDb.collection).toHaveBeenCalledWith(WITHDRAWAL_REQUESTS_COLLECTION)
-      expect(mockInsertOne).toHaveBeenCalledWith(withdrawalRequest)
+      expect(mockInsertOne).toHaveBeenCalledWith({
+        claimType: 'beef',
+        agreementType: 'IAHW',
+        ...withdrawalRequest
+      })
       expect(result).toEqual({ insertedId: 'abc' })
     })
   })
