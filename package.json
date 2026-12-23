@@ -54,28 +54,28 @@
     "pino": "10.4.0"
   },
   "devDependencies": {
-    "@babel/core": "7.29.13",
-    "@babel/plugin-transform-modules-commonjs": "7.29.14",
-    "@babel/preset-env": "7.29.14",
+    "@babel/core": "7.29.20",
+    "@babel/plugin-transform-modules-commonjs": "7.29.17",
+    "@babel/preset-env": "7.29.20",
     "@pact-foundation/pact": "17.1.4",
     "@types/jest": "30.0.0",
-    "autoprefixer": "10.6.2",
+    "autoprefixer": "10.7.1",
     "babel-jest": "30.5.2",
     "dotenv": "18.0.10",
     "eslint": "9.39.5",
-    "eslint-plugin-sonarjs": "4.2.2",
+    "eslint-plugin-sonarjs": "4.2.3",
     "husky": "9.1.7",
     "jest": "30.5.2",
     "jest-junit": "17.0.0",
     "jest-when": "4.0.3",
-    "knip": "6.45.1",
+    "knip": "6.56.0",
     "mongodb-memory-server": "11.3.0",
     "nano-staged": "1.0.2",
-    "neostandard": "0.14.1",
+    "neostandard": "0.14.2",
     "nodemon": "3.1.14",
     "npm-run-all": "4.1.5",
     "pino-pretty": "13.2.0",
-    "prettier": "3.10.1"
+    "prettier": "3.10.3"
   },
   "nodemonConfig": {
     "ignore": [
